@@ -79,7 +79,7 @@ export async function cadastroCodigo(request) {
 }
 
 export async function cadastroCriar(request) {
-  await limitar(`criar:${ipDe(request)}`, 20, 3600);
+  await limitar(`criar:${redeDoIp(ipDe(request))}`, 20, 3600);
   const senha = request.params.senha;
   if (typeof senha !== 'string' || senha.length < 8 || senha.length > 128) {
     throw erro('A senha precisa ter pelo menos 8 caracteres.');

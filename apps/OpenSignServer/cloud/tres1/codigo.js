@@ -3,7 +3,7 @@ import axios from 'axios';
 import { smtpenable } from '../../Utils.js';
 import { escapeHtml, renderEmailHeading, resolveBrandContext } from '../../utils/brandContext.js';
 import { checkEmailOtp, sendEmailOtp } from '../parsefunction/emailOtp.js';
-import { erro, ipDe, limitar } from './base.js';
+import { erro, ipDe, limitar, redeDoIp } from './base.js';
 
 // Travado de propósito: o celular é informado por quem envia ou se cadastra, e o código abre a conta
 // inteira do e-mail. Só ligar quando o código por WhatsApp valer para um único documento.
@@ -48,7 +48,7 @@ export async function enviarCodigo(request, { canal, email, telefone, chave }) {
   }
   await limitar(`codigo:${destino}`, 2, 60, 'Espere um minuto para pedir outro código.');
   await limitar(`codigo:${destino}`, 8, 3600);
-  await limitar(`codigo-ip:${ipDe(request)}`, 30, 3600);
+  await limitar(`codigo-ip:${redeDoIp(ipDe(request))}`, 30, 3600);
   const marca = resolveBrandContext({}).productName;
   await sendEmailOtp(chave || email, async codigo => {
     try {
