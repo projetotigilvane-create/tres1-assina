@@ -4,11 +4,11 @@ import { conferirCodigo, enviarCodigo } from './codigo.js';
 import { pessoaNoDocumento, registrar, sha256, so } from './trilha.js';
 
 // Mudou o texto, muda a versão: o aceite fica ligado ao texto exato que a pessoa leu.
-const VERSAO = 1;
+const VERSAO = 2;
 const TEXTO = [
   'Aceito receber, ler e assinar este documento por meio eletrônico e reconheço essa forma de assinatura como válida, como permite a Medida Provisória 2.200-2/2001, art. 10, § 2º.',
   'Sou a pessoa indicada para assinar, uso um e-mail ou celular que é meu e assino por vontade própria.',
-  'Autorizo o registro do meu nome, e-mail, assinatura, data, hora, endereço de internet (IP) e navegador. Esses dados servem só para provar a assinatura e aparecem na folha de provas, que todas as partes recebem.',
+  'Autorizo o registro do meu nome, e-mail, assinatura, data, hora, endereço de internet (IP) e navegador. Esses dados servem para provar a assinatura e aparecem na folha de provas, que todas as partes recebem. O responsável pelo sistema também vê meu nome, meu e-mail e as etapas da assinatura, para dar suporte e evitar fraudes.',
   'Posso ler o documento inteiro antes de assinar, recusar a assinatura ou falar com quem enviou.',
   'Alguns documentos precisam, por lei, de certificado digital ou de cartório. Se tiver dúvida, pergunto a quem enviou antes de assinar.',
 ];

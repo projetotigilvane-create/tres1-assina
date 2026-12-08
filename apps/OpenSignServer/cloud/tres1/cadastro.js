@@ -182,7 +182,12 @@ export async function minhaConta(request) {
     nomePlano: plano.nome,
     franquia: plano.documentos,
     atrasado: plano.atrasado,
-    usados: c.uso?.mes === dia().slice(0, 7) ? c.uso.n : 0,
+    total: Boolean(plano.total),
+    usados: plano.total
+      ? c.gratisUsados || 0
+      : c.uso?.mes === dia().slice(0, 7)
+        ? c.uso.n
+        : 0,
     avulsos: c.avulsos || 0,
     ciclo: c.ciclo,
     valor: c.valor || 0,

@@ -106,7 +106,7 @@ chamar("configpublica")
         const tr = document.createElement("tr");
         const valores = p.sobConsulta
           ? [p.nome, "Sob medida", "Sob consulta", "Sob consulta"]
-          : [p.nome, p.documentos, p.preco ? reais(p.preco) : "R$ 0", p.preco ? reais(p.preco * 10) : "R$ 0"];
+          : [p.nome, p.total ? `${p.documentos} no total` : p.documentos, p.preco ? reais(p.preco) : "R$ 0", p.preco ? reais(p.preco * 10) : "R$ 0"];
         tr.append(...valores.map((v) => Object.assign(document.createElement("td"), { textContent: v })));
         return tr;
       })

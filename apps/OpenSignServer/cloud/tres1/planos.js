@@ -2,7 +2,7 @@
 import { dia, tabela } from './base.js';
 
 const INICIAIS = [
-  { _id: 'gratis', ordem: 1, nome: 'Grátis', preco: 0, documentos: 5 },
+  { _id: 'gratis', ordem: 1, nome: 'Grátis', preco: 0, documentos: 1, total: true },
   { _id: 'essencial', ordem: 2, nome: 'Essencial', preco: 2990, documentos: 30 },
   { _id: 'profissional', ordem: 3, nome: 'Profissional', preco: 6990, documentos: 100 },
   { _id: 'empresa', ordem: 4, nome: 'Empresa', preco: 14990, documentos: 300 },
@@ -12,11 +12,18 @@ const CARENCIA = 7;
 
 let pronto;
 export async function planos() {
-  pronto ??= tabela('planos').bulkWrite(
-    INICIAIS.map(({ _id, ...p }) => ({
+  pronto ??= tabela('planos').bulkWrite([
+    ...INICIAIS.map(({ _id, ...p }) => ({
       updateOne: { filter: { _id }, update: { $setOnInsert: p }, upsert: true },
-    }))
-  );
+    })),
+    // Antes o Grátis valia por mês; agora é um documento só, para sempre.
+    {
+      updateOne: {
+        filter: { _id: 'gratis', total: { $ne: true } },
+        update: { $set: { documentos: 1, total: true } },
+      },
+    },
+  ]);
   try {
     await pronto;
   } catch (e) {

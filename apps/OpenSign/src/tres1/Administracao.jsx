@@ -1,10 +1,11 @@
 import confirmar from "./confirmar";
 import { useCallback, useEffect, useState } from "react";
-import { chamar, data, diaBr, hoje, reais } from "./comum";
+import { chamar, data, dataHora, diaBr, hoje, reais } from "./comum";
 import "./tres1.css";
 
 const ABAS = {
   resumo: "Resumo",
+  atividade: "Atividade",
   contas: "Clientes",
   contratos: "Contratos",
   recebidos: "Recebidos",
@@ -155,7 +156,7 @@ function Plano({ p, agir }) {
     >
       {campo("nome", "Nome")}
       {campo("preco", "Preço por mês (R$)", { type: "number", min: 0, step: "0.01" })}
-      {campo("documentos", "Documentos por mês", { type: "number", min: 0, step: 1 })}
+      {campo("documentos", p.total ? "Documentos no total" : "Documentos por mês", { type: "number", min: 0, step: 1 })}
       <button className="t1-link">Salvar</button>
     </form>
   );
@@ -425,6 +426,22 @@ export default function Administracao() {
     setBusca("");
   };
 
+  const verMais = async () => {
+    setErro("");
+    try {
+      const r = await chamar("adm", {
+        acao: "atividade",
+        antes: dados.atividade.linhas.at(-1).em
+      });
+      setDados((d) => ({
+        ...d,
+        atividade: { ...r, linhas: [...d.atividade.linhas, ...r.linhas] }
+      }));
+    } catch (e) {
+      setErro(e.message);
+    }
+  };
+
   const lista = dados[aba];
   const termo = busca.toLowerCase();
   const filtrar = (l) =>
@@ -494,16 +511,48 @@ export default function Administracao() {
           ])}
         />
       )}
+      {aba === "atividade" && lista && (
+        <>
+          <Tabela
+            vazio="Nada aconteceu ainda."
+            colunas={["Quando", "O que aconteceu", "Quem", "Documento", "Cliente"]}
+            linhas={filtrar(lista.linhas).map((l) => [
+              l.id,
+              dataHora(l.em),
+              l.oque,
+              <span key="quem">
+                {l.nome}
+                <br />
+                <small>{l.email}</small>
+              </span>,
+              l.documento,
+              l.cliente
+            ])}
+          />
+          {lista.mais && (
+            <button className="t1-link" onClick={verMais}>
+              Ver mais antigos
+            </button>
+          )}
+        </>
+      )}
       {aba === "contratos" && lista && (
         <Tabela
           vazio="Nenhum contrato ainda."
-          colunas={["Documento", "Cliente", "Criado em", "Assinam", "Situação"]}
+          colunas={["Documento", "Cliente", "Criado em", "Quem assina", "Situação"]}
           linhas={filtrar(lista).map((d) => [
             d.id,
             d.nome,
             d.escritorio,
             data(d.criado),
-            d.assinam,
+            <span key="assinam">
+              {d.assinam.map((p) => (
+                <span key={p.email} style={{ display: "block" }}>
+                  {p.nome} <small>{p.email}</small>:{" "}
+                  {p.assinou ? <b>assinou</b> : "não assinou"}
+                </span>
+              ))}
+            </span>,
             <span
               key="s"
               className={`t1-selo ${{ Assinado: "bom", Recusado: "ruim", Vencido: "ruim" }[d.situacao] || ""}`}

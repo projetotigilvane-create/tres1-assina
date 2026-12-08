@@ -1,4 +1,5 @@
 // Conta = um escritório (partners_Tenant). Guarda plano, bloqueio, teste e cancelamento.
+import { anotarEntrada } from './atividade.js';
 import { dia, erro, limitar, ponteiro, tabela } from './base.js';
 import { conferirArquivos } from './arquivo.js';
 import { idDoLugar, isParticipantBasic } from '../../utils/workflowUtils.js';
@@ -33,15 +34,26 @@ async function gastarDocumento(conta) {
   const t = tabela('contas');
   const _id = conta._id;
   const mes = dia().slice(0, 7);
+  const { documentos, total } = await planoDaConta(conta);
   await t.updateOne({ _id, 'uso.mes': { $ne: mes } }, { $set: { uso: { mes, n: 0 } } });
-  const daFranquia = await t.updateOne(
-    { _id, 'uso.mes': mes, 'uso.n': { $lt: (await planoDaConta(conta)).documentos } },
-    { $inc: { 'uso.n': 1 } }
-  );
+  // O Grátis não renova no mês seguinte, nem para quem já pagou e voltou.
+  const daFranquia = total
+    ? await t.updateOne(
+        { _id, gratisUsados: { $not: { $gte: documentos } } },
+        { $inc: { gratisUsados: 1 } }
+      )
+    : await t.updateOne(
+        { _id, 'uso.mes': mes, 'uso.n': { $lt: documentos } },
+        { $inc: { 'uso.n': 1 } }
+      );
   if (daFranquia.modifiedCount) return;
   const avulso = await t.updateOne({ _id, avulsos: { $gt: 0 } }, { $inc: { avulsos: -1 } });
   if (!avulso.modifiedCount) {
-    throw erro('Os documentos deste mês acabaram. Peça um pacote avulso ou um plano maior.');
+    throw erro(
+      total
+        ? 'Seu documento grátis já foi usado. Para enviar mais, peça um plano ou um pacote avulso.'
+        : 'Os documentos deste mês acabaram. Peça um pacote avulso ou um plano maior.'
+    );
   }
 }
 
@@ -206,4 +218,5 @@ export async function depoisDeEntrar(request) {
     { _id: id },
     { $set: { ultimoAcesso: new Date() }, $inc: { acessos: 1 } }
   );
+  await anotarEntrada(id, request.object).catch(e => console.error('entrada:', e.message));
 }

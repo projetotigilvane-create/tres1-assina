@@ -1,5 +1,7 @@
 // Painel do dono do sistema. Exige a conta do dono e um código confirmado nesta sessão.
 import { resolveBrandContext } from '../../utils/brandContext.js';
+import { COMPLETION_ACTIVITIES } from '../../utils/workflowUtils.js';
+import { atividade } from './atividade.js';
 import { dia, embaralhar, erro, limpo, ponteiro, tabela, telefoneLimpo } from './base.js';
 import { conferirCodigo, enviarCodigo, enviarEmail } from './codigo.js';
 import { planos } from './planos.js';
@@ -110,21 +112,30 @@ async function contas() {
   });
 }
 
-// O conteúdo dos documentos e os dados de quem assina não aparecem aqui: pertencem ao escritório.
+// O conteúdo dos documentos não aparece aqui: pertence ao cliente.
 async function contratos() {
-  const q = documentos().descending('createdAt').limit(200).include('ExtUserPtr');
+  const q = documentos().descending('createdAt').limit(200).include('ExtUserPtr', 'Signers');
+  const assinou = (d, s) =>
+    (d.get('AuditTrail') || []).some(
+      a => COMPLETION_ACTIVITIES.includes(a?.Activity) && (a.UserPtr?.objectId || a.UserPtr?.id) === s.id
+    );
   return (await q.find(master)).map(d => ({
     id: d.id,
     nome: d.get('Name'),
     escritorio: d.get('ExtUserPtr')?.get('Company') || '',
     criado: d.createdAt,
-    assinam: (d.get('Signers') || []).length,
+    assinam: (d.get('Signers') || []).map(s => ({
+      nome: s.get('Name') || '',
+      email: s.get('Email') || '',
+      assinou: assinou(d, s),
+    })),
     situacao: situacao(d),
   }));
 }
 
 const CONSULTAS = {
   resumo,
+  atividade,
   planos,
   contas,
   contratos,
@@ -256,7 +267,7 @@ export async function adm(request) {
     throw erro('Confirme o código para abrir a administração.');
   }
   const { acao, ...p } = request.params;
-  if (Object.hasOwn(CONSULTAS, acao)) return CONSULTAS[acao]();
+  if (Object.hasOwn(CONSULTAS, acao)) return CONSULTAS[acao](p);
   const id = String(p.id);
   if (acao === 'liberarRecusado') {
     await liberarRecusado(id);

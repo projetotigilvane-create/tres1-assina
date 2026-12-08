@@ -47,7 +47,7 @@ export default function MinhaConta() {
         {usaFranquia && (
           <>
             <div>
-              <dt>Documentos neste mês</dt>
+              <dt>{conta.total ? "Documento grátis usado" : "Documentos neste mês"}</dt>
               <dd>
                 {conta.usados} de {conta.franquia}
               </dd>
@@ -78,7 +78,7 @@ export default function MinhaConta() {
       {usaFranquia && conta.usados >= conta.franquia * 0.8 && (
         <p className="t1-aviso" role="status">
           {conta.usados >= conta.franquia
-            ? "Os documentos deste mês acabaram. O que já foi enviado continua podendo ser assinado."
+            ? `${conta.total ? "Seu documento grátis já foi usado" : "Os documentos deste mês acabaram"}. O que já foi enviado continua podendo ser assinado.`
             : "Você já usou mais de 80% dos documentos deste mês."}
         </p>
       )}

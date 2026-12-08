@@ -57,10 +57,16 @@ const pessoa = () => ({
   senha: 'Senha-teste-1',
   maquina: randomUUID(),
 });
-async function cadastrar(p = pessoa(), ip = ipNovo()) {
+async function cadastrarGratis(p = pessoa(), ip = ipNovo()) {
   await f('cadastrocodigo', p, { ip });
   await f('cadastrocriar', { ...p, codigo: await codigoDoEmail(p.email) }, { ip });
   return { ...p, ip, sessao: await entrar(p.email, p.senha) };
+}
+// O Grátis envia um documento só: os outros testes ganham mais cinco.
+async function cadastrar(p, ip) {
+  const c = await cadastrarGratis(p, ip);
+  await adm('cortesia', { id: (await contaDe(c.email)).id });
+  return c;
 }
 async function subir(sessao) {
   const r = await fetch(`${API}/files/teste.pdf`, {
@@ -135,7 +141,7 @@ test('teste grátis: dois cadastros ao mesmo tempo na mesma internet, só um pas
 });
 
 test('grátis: rascunho não gasta, só o envio', async () => {
-  const a = await cadastrar();
+  const a = await cadastrarGratis();
   const usados = async () => (await f('minhaconta', {}, { sessao: a.sessao })).usados;
   const rascunho = await novoDocumento(a, { SignedUrl: undefined });
   assert.equal(await usados(), 0);
@@ -146,16 +152,23 @@ test('grátis: rascunho não gasta, só o envio', async () => {
   assert.equal(await usados(), 1);
 });
 
-test('grátis: para no limite do mês, mesmo com vários pedidos de uma vez', async () => {
-  const a = await cadastrar();
-  const { franquia } = await f('minhaconta', {}, { sessao: a.sessao });
-  const r = await Promise.allSettled(Array.from({ length: franquia + 3 }, () => novoDocumento(a)));
-  assert.equal(r.filter(x => x.status === 'fulfilled').length, franquia);
-  await assert.rejects(novoDocumento(a), /acabaram/);
+test('grátis: um documento só, mesmo com vários pedidos de uma vez, e não renova', async () => {
+  const a = await cadastrarGratis();
+  const conta = await f('minhaconta', {}, { sessao: a.sessao });
+  assert.deepEqual([conta.franquia, conta.total], [1, true]);
+  const r = await Promise.allSettled(Array.from({ length: 4 }, () => novoDocumento(a)));
+  assert.equal(r.filter(x => x.status === 'fulfilled').length, 1);
+  await assert.rejects(novoDocumento(a), /grátis já foi usado/);
+  // Pagar e voltar ao Grátis não dá outro documento grátis.
+  const { id } = await contaDe(a.email);
+  await adm('editar', { ...a, id, plano: 'essencial', valor: 29.9 });
+  await novoDocumento(a);
+  await adm('editar', { ...a, id, plano: 'gratis', valor: 0 });
+  await assert.rejects(novoDocumento(a), /grátis já foi usado/);
 });
 
 test('plano pago: franquia própria, depois pacote avulso, depois para', async () => {
-  const a = await cadastrar();
+  const a = await cadastrarGratis();
   const { id } = await contaDe(a.email);
   await adm('editar', { ...a, id, plano: 'publico', valor: 39.9, franquia: 2, ciclo: 'anual' });
   await adm('pagamento', { id, valor: 19.9, dia: '2026-12-08', forma: 'Pix', avulsos: 1 });
@@ -759,4 +772,56 @@ test('conta bloqueada não entra pelo código do e-mail', async () => {
     otp = await codigoDoEmail(a.email);
   }
   await assert.rejects(f('AuthLoginAsMail', { email: a.email, otp }), /bloqueada/);
+});
+
+test('administração: o dono vê cadastros, entradas, envios e quem assinou', async () => {
+  const { dono: cliente, pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  const quem = async () => (await adm('contratos')).find(d => d.id === docId).assinam;
+  assert.deepEqual(await quem(), [{ nome: p.nome, email: p.email, assinou: false }]);
+  assert.equal((await assinar(p, docId, sessao)).status, 'success');
+  assert.equal((await quem())[0].assinou, true);
+  const { linhas } = await adm('atividade');
+  const tem = (oque, email) => linhas.some(l => l.oque === oque && l.email === email);
+  assert.ok(tem('Criou uma conta grátis', cliente.email));
+  assert.ok(tem('Entrou no sistema', cliente.email));
+  const l = linhas.find(x => x.oque === 'Documento lido e assinatura confirmada' && x.email === p.email);
+  assert.ok(l?.documento && l.cliente);
+  assert.ok(linhas.every((x, i) => !i || x.em.iso <= linhas[i - 1].em.iso));
+  const antigos = await adm('atividade', { antes: l.em.iso });
+  assert.ok(antigos.linhas.every(x => x.em.iso < l.em.iso));
+  await assert.rejects(f('adm', { acao: 'atividade' }, { sessao: cliente.sessao }), /Área só do dono/);
+});
+
+test('cada conta só vê o que é dela; nada de outra conta nem do dono', async () => {
+  const { dono: a, pessoas: [p], docId } = await enviado();
+  const b = await cadastrar();
+  const meu = await novoDocumento(b);
+  await f('savecontact', { name: 'Contato de B', email: `b${randomUUID().slice(0, 8)}@teste.local` }, { sessao: b.sessao });
+  const euA = await chamar('users/me', {}, { sessao: a.sessao, metodo: 'GET' });
+  const perfilA = await f('getUserDetails', {}, { sessao: a.sessao });
+  const op = { sessao: b.sessao };
+  const tentar = async (nome, promessa) => [nome, JSON.stringify(await promessa.catch(e => `recusado: ${e.message}`))];
+  const classes = ['contracts_Document', 'contracts_Template', 'contracts_Contactbook', 'contracts_Users', 'contracts_Signature',
+    'contracts_Organizations', 'contracts_Teams', 'partners_Tenant', 'partners_DataFiles', 'partners_TenantCredits'];
+  const relatorios = ['ByHuevtCFY', '4Hhwbp482K', '1MwEuxLEkF', 'kQUoW4hUXz', 'UPr2Fm5WY3', 'zNqBHXHsYH', 'd9k3UfYHBc', '5Go51Q7T8r', 'kC5mfynCi4', 'contacts', '6TeaPr321t'];
+  const tela = r => f('getReport', { reportId: r, limit: 1000, skip: 0 }, op);
+  const vistos = await Promise.all([
+    ...classes.map(c => tentar(c, chamar(`classes/${c}?limit=1000&include=ExtUserPtr,Signers,TenantId`, undefined, { ...op, metodo: 'GET' }))),
+    tentar('users', chamar('users?limit=1000', undefined, { ...op, metodo: 'GET' })),
+    tentar('sessions', chamar('sessions?limit=1000', undefined, { ...op, metodo: 'GET' })),
+    ...relatorios.map(r => tentar(`relatório ${r}`, tela(r))),
+    tentar('drive', f('getDrive', { limit: 1000, skip: 0 }, op)),
+    tentar('filtro', f('filterdocs', { searchTerm: 'Contrato', limit: 1000, skip: 0 }, op)),
+    tentar('pessoas', f('getsigners', { search: '' }, op)),
+    tentar('registro', f('trilha', { docId }, op)),
+    tentar('perfil', f('getUserDetails', { email: a.email, userId: euA.objectId }, op)),
+    ...['resumo', 'atividade', 'contas', 'contratos', 'recebidos', 'recusados'].map(x => tentar(`adm ${x}`, f('adm', { acao: x }, op))),
+  ]);
+  const alheios = { 'e-mail da outra conta': a.email, 'quem assina na outra': p.email, 'documento da outra': docId, 'acesso da outra': euA.objectId, 'ficha da outra': perfilA.objectId, 'e-mail do dono': DONO.email };
+  const vazou = vistos.flatMap(([onde, texto]) =>
+    Object.entries(alheios).filter(([, v]) => texto.includes(v)).map(([oque]) => `${onde}: ${oque}`));
+  assert.deepEqual(vazou, []);
+  // A própria conta continua vendo o que é dela.
+  assert.ok(vistos.some(([, texto]) => texto.includes(meu.objectId)));
 });

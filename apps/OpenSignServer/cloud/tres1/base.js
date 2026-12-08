@@ -10,7 +10,7 @@ export function tabela(nome) {
   );
   const bd = cliente.db();
   indices ??= Promise.all(
-    ['limites', 'confirmacoes'].map(n =>
+    ['limites', 'confirmacoes', 'entradas'].map(n =>
       bd.collection(`tres1.${n}`).createIndex({ expira: 1 }, { expireAfterSeconds: 0 })
     )
   ).catch(e => console.error('índices tres1:', e.message));
