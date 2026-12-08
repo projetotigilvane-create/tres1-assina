@@ -124,11 +124,14 @@ async function contratos() {
     nome: d.get('Name'),
     escritorio: d.get('ExtUserPtr')?.get('Company') || '',
     criado: d.createdAt,
-    assinam: (d.get('Signers') || []).map(s => ({
-      nome: s.get('Name') || '',
-      email: s.get('Email') || '',
-      assinou: assinou(d, s),
-    })),
+    // Rascunho vem do navegador: o que não for um contato fica de fora, para não travar a lista.
+    assinam: (d.get('Signers') || [])
+      .filter(s => s instanceof Parse.Object && s.className === 'contracts_Contactbook')
+      .map(s => ({
+        nome: limpo(s.get('Name')),
+        email: limpo(s.get('Email'), 254),
+        assinou: assinou(d, s),
+      })),
     situacao: situacao(d),
   }));
 }

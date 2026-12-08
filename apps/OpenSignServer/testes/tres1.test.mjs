@@ -825,3 +825,13 @@ test('cada conta só vê o que é dela; nada de outra conta nem do dono', async 
   // A própria conta continua vendo o que é dela.
   assert.ok(vistos.some(([, texto]) => texto.includes(meu.objectId)));
 });
+
+test('administração: rascunho com dados estragados não trava a lista de contratos', async () => {
+  const a = await cadastrar();
+  const d = await novoDocumento(a, { SignedUrl: undefined, Signers: ['x', 1, null, { a: 1 }], AuditTrail: [null, 'x', { Activity: 'Signed' }] })
+    .catch(() => null);
+  const lista = await adm('contratos');
+  assert.ok(lista.length);
+  if (d) assert.deepEqual(lista.find(x => x.id === d.objectId).assinam, []);
+  await adm('atividade');
+});
