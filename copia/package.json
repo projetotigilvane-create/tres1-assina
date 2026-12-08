@@ -1,0 +1,9 @@
+{
+  "name": "tres1-copia",
+  "private": true,
+  "type": "module",
+  "description": "Cópia de segurança do banco da nuvem. Ver docs/COPIA.md.",
+  "dependencies": {
+    "mongodb": "7.10.0"
+  }
+}

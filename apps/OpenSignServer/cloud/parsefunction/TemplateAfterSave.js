@@ -11,7 +11,7 @@ export default async function TemplateAfterSave(request) {
       // update acl of New template If There are signers present in array
       const signers = obj?.get('Signers');
       const hasSigners = Array.isArray(signers) && signers.length > 0;
-      updateTemplateMeta({ objId, createdAt, ip, originIp });
+      await updateTemplateMeta({ objId, createdAt, ip, originIp });
       if (hasSigners) {
         await updateAclDoc(objId);
       } else if (objId && request?.user) {
@@ -61,7 +61,6 @@ export default async function TemplateAfterSave(request) {
     Query.include('ExtUserPtr.TenantId');
     const updateACL = await Query.get(objId, { useMasterKey: true });
     const res = JSON.parse(JSON.stringify(updateACL));
-    const UsersPtr = res.Signers.map(item => item.UserId);
 
     if (res.Signers[0].ExtUserPtr) {
       const ExtUserSigners = res.Signers.map(item => {
@@ -82,13 +81,8 @@ export default async function TemplateAfterSave(request) {
       newACL.setWriteAccess(res?.CreatedBy?.objectId, true);
     }
 
-    UsersPtr.forEach(x => {
-      newACL.setReadAccess(x.objectId, true);
-      newACL.setWriteAccess(x.objectId, true);
-    });
-
     updateACL.setACL(newACL);
-    updateACL.save(null, { useMasterKey: true });
+    await updateACL.save(null, { useMasterKey: true });
   }
 
   async function updateSelfDoc(objId) {
@@ -105,6 +99,6 @@ export default async function TemplateAfterSave(request) {
       newACL.setWriteAccess(res?.CreatedBy?.objectId, true);
     }
     updateACL.setACL(newACL);
-    updateACL.save(null, { useMasterKey: true });
+    await updateACL.save(null, { useMasterKey: true });
   }
 }

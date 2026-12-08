@@ -1,9 +1,12 @@
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '../../Utils.js';
 import { conferirArquivos } from '../tres1/arquivo.js';
+import { autorizarModelo, conferirPrazos } from '../tres1/contas.js';
 import { setTemplateCount } from '../../utils/CountUtils.js';
 
 async function TemplateBeforeSave(request) {
   await conferirArquivos(request);
+  await autorizarModelo(request);
+  conferirPrazos(request.object);
   if (!request.original) {
     const validations = [
       { field: 'Name', max: MAX_NAME_LENGTH },
@@ -19,14 +22,6 @@ async function TemplateBeforeSave(request) {
           `The "${field}" field must be at most ${max} characters long.`
         );
       }
-    }
-
-    const TimeToCompleteDays = request.object.get('TimeToCompleteDays') || 15;
-    const RemindOnceInEvery = request?.object?.get('RemindOnceInEvery') || 5;
-    const AutoReminder = request?.object?.get('AutomaticReminders') || false;
-    const reminderCount = TimeToCompleteDays / RemindOnceInEvery;
-    if (AutoReminder && reminderCount > 15) {
-      throw new Parse.Error(Parse.Error.INVALID_QUERY, 'only 15 reminder allowed');
     }
   }
   try {

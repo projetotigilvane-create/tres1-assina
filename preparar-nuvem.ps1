@@ -29,7 +29,10 @@ if (Test-Path .env.nuvem) { $antes = Read-Env '.env.nuvem' }
 Write-Host 'Não precisa colar nada: o programa pega o que você copiou.'
 $uri = ''
 if ($antes['CONFIG']) {
-  $uri = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($antes['CONFIG'])) | ConvertFrom-Json).MONGODB_URI
+  $guardada = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($antes['CONFIG'])) | ConvertFrom-Json
+  $uri = $guardada.MONGODB_URI
+  # Uma chave nova não abriria as cópias de segurança antigas.
+  if ($guardada.MASTER_KEY) { $antes['MASTER_KEY'] = $guardada.MASTER_KEY }
 }
 if ($uri -and $uri -notmatch '[<>]') {
   Write-Host '1 de 2. O endereço do banco já está guardado.' -ForegroundColor Green

@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { randomInt, randomUUID } from 'node:crypto';
 import { before, test } from 'node:test';
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 
 const API = 'http://127.0.0.1:8080/app';
-const CAIXA = 'http://127.0.0.1:8025/api/v1';
+const CAIXA = process.env.CAIXA || 'http://127.0.0.1:8025/api/v1';
 const DONO = { email: 'dono@teste.local', password: 'Teste-local-123' };
 const ipNovo = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
 
@@ -32,7 +33,7 @@ const entrar = async (email, password) =>
 async function codigoDoEmail(email) {
   for (let i = 0; i < 20; i++) {
     const r = await (await fetch(`${CAIXA}/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json();
-    const m = r.messages?.map(x => /^(\d{4}) é o seu código/.exec(x.Subject)?.[1]).find(Boolean);
+    const m = r.messages?.map(x => /^(\d{6}) é o seu código/.exec(x.Subject)?.[1]).find(Boolean);
     if (m) return m;
     await new Promise(s => setTimeout(s, 200));
   }
@@ -110,7 +111,7 @@ test('cadastro: cria com o código certo e recusa o errado', async () => {
   const ip = ipNovo();
   await f('cadastrocodigo', p, { ip });
   const certo = await codigoDoEmail(p.email);
-  const errado = certo === '1111' ? '2222' : '1111';
+  const errado = certo === '111111' ? '222222' : '111111';
   await assert.rejects(f('cadastrocriar', { ...p, codigo: errado }, { ip }), /incorreto/);
   await f('cadastrocriar', { ...p, codigo: certo }, { ip });
   assert.ok(await entrar(p.email, p.senha));
@@ -272,7 +273,7 @@ test('segurança: e-mail, documento e dados do escritório exigem acesso', async
   for (const sessao of tentativas) {
     await assert.rejects(f('getDocument', { docId: doc.objectId }, { sessao }), /access/);
     await assert.rejects(f('getsignedurl', { docId: doc.objectId, url: 'http://localhost:8080/app/files/opensign/x.pdf' }, { sessao }));
-    await assert.rejects(f('signPdf', { docId: doc.objectId, pdfFile: 'x' }, { sessao }));
+    await assert.rejects(f('signPdf', { docId: doc.objectId, campos: [] }, { sessao }));
   }
   assert.equal((await f('getDocument', { docId: doc.objectId }, { sessao: a.sessao })).objectId, doc.objectId);
   const eu = await chamar('users/me', {}, { sessao: a.sessao, metodo: 'GET' });
@@ -299,7 +300,8 @@ const PDF = Buffer.from(`%PDF-1.4
 trailer<</Root 1 0 R/Size 4>>
 %%EOF`).toString('base64');
 
-async function enviado(nomes = ['Maria']) {
+const campoAssinatura = i => ({ key: 1, type: 'signature', xPosition: 50 + i * 200, yPosition: 600, Width: 150, Height: 60, options: { name: 'assinatura', status: 'required' } });
+async function enviado(nomes = ['Maria'], mais = []) {
   const dono = await cadastrar();
   const ponteiro = id => ({ __type: 'Pointer', className: 'contracts_Contactbook', objectId: id });
   const pessoas = [];
@@ -310,7 +312,7 @@ async function enviado(nomes = ['Maria']) {
   }
   const doc = await novoDocumento(dono, {
     Signers: pessoas.map(p => ponteiro(p.id)),
-    Placeholders: pessoas.map(p => ({ Id: p.id, signerObjId: p.id, signerPtr: ponteiro(p.id), Role: 'Assina', placeHolder: [] })),
+    Placeholders: pessoas.map((p, i) => ({ Id: p.id, signerObjId: p.id, signerPtr: ponteiro(p.id), Role: 'Assina', placeHolder: [{ pageNumber: 1, pos: [campoAssinatura(i), ...mais] }] })),
   });
   await new Promise(s => setTimeout(s, 500));
   return { dono, pessoas, docId: doc.objectId };
@@ -320,8 +322,22 @@ async function abrir(p, docId) {
   const r = await f('AuthLoginAsMail', { email: p.email, otp: await codigoDoEmail(p.email), docId });
   return r.sessionToken;
 }
-const assinar = (p, docId, sessao) =>
-  f('signPdf', { docId, userId: p.id, pdfFile: PDF, signature: '' }, { sessao });
+const RISCO =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const assinar = (p, docId, sessao, campos = [{ pagina: 1, campo: 1, valor: RISCO }], extra = {}) =>
+  f('signPdf', { docId, userId: p.id, campos, ...extra }, { sessao });
+const aceitar = async (p, docId) => {
+  const sessao = await abrir(p, docId);
+  await f('aceitartermos', { docId, aceito: true }, { sessao });
+  return sessao;
+};
+// Quantas figuras há na primeira página do arquivo guardado.
+async function arquivoDe(docId, sessao) {
+  const { SignedUrl } = await f('getDocument', { docId }, { sessao });
+  const pdf = await PDFDocument.load(await (await fetch(SignedUrl)).arrayBuffer());
+  const x = pdf.getPage(0).node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+  return { pdf, figuras: x?.keys().filter(k => k.toString().startsWith('/Image')).length || 0 };
+}
 
 test('convite: só para quem está no documento e só por quem enviou', async () => {
   const { dono, pessoas, docId } = await enviado();
@@ -426,7 +442,7 @@ test('segurança: quem envia não assina no lugar do outro trocando o contato', 
     chamar('classes/contracts_Contactbook', { Name: 'x', Email: p.email, UserId }, { sessao: dono.sessao }),
     /não pode ser alterado/
   );
-  await assert.rejects(f('signPdf', { docId, userId: p.id, pdfFile: PDF }, { sessao: dono.sessao }), /própria pessoa/);
+  await assert.rejects(f('signPdf', { docId, userId: p.id, campos: [] }, { sessao: dono.sessao }), /própria pessoa/);
   await chamar(rota, { IsDeleted: true }, op);
 });
 
@@ -498,4 +514,238 @@ test('segurança: ninguém assina o próprio documento com a ficha de outra pess
   await chamar(rota, { ExtUserPtr: { __type: 'Pointer', className: 'contracts_Users', objectId: fichaB } }, { sessao: c.sessao, metodo: 'PUT' });
   assert.notEqual(antes, fichaB);
   assert.equal((await ler()).ExtUserPtr.objectId, antes);
+});
+
+test('servidor grava a assinatura: o PDF do navegador não vale', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  const falso = Buffer.from(await (await PDFDocument.create()).save()).toString('base64');
+  await assert.rejects(f('signPdf', { docId, userId: p.id, pdfFile: falso }, { sessao }), /Recarregue a página/);
+  await assert.rejects(assinar(p, docId, sessao, []), /obrigatório/);
+  for (const valor of ['https://exemplo.com/x.png', 'data:image/png;base64,AAAA', 'data:image/svg+xml;base64,PHN2Zy8+', 7]) {
+    await assert.rejects(assinar(p, docId, sessao, [{ pagina: 1, campo: 1, valor }]), /não reconhecemos/);
+  }
+  assert.equal((await arquivoDe(docId, dono.sessao)).figuras, 0);
+  assert.equal((await assinar(p, docId, sessao, undefined, { pdfFile: falso })).status, 'success');
+  const { pdf, figuras } = await arquivoDe(docId, dono.sessao);
+  assert.equal(figuras, 1);
+  assert.deepEqual(pdf.getPage(0).getSize(), { width: 595, height: 842 });
+  const t = await f('trilha', { docId }, { sessao: dono.sessao });
+  assert.equal(t.linhas.filter(l => l.evento === 'Documento lido e assinatura confirmada').length, 1);
+});
+
+test('três pessoas assinam no mesmo instante e nenhuma assinatura se perde', async () => {
+  const { dono, pessoas, docId } = await enviado(['Ana', 'Bia', 'Caio']);
+  const sessoes = [];
+  for (const p of pessoas) sessoes.push(await aceitar(p, docId));
+  const r = await Promise.all(pessoas.map((p, i) => assinar(p, docId, sessoes[i])));
+  assert.ok(r.every(x => x.status === 'success'));
+  assert.equal((await arquivoDe(docId, dono.sessao)).figuras, 3);
+  const doc = await f('getDocument', { docId }, { sessao: dono.sessao });
+  assert.equal(doc.IsCompleted, true);
+  assert.equal(doc.AuditTrail.filter(x => x.Activity === 'Signed').length, 3);
+});
+
+test('a mesma pessoa clica duas vezes: só uma assinatura vale', async () => {
+  const { pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  const r = await Promise.allSettled([1, 2].map(() => assinar(p, docId, sessao)));
+  assert.equal(r.filter(x => x.status === 'fulfilled').length, 1);
+});
+
+test('segurança: quem enviou não conclui o documento no lugar de quem assina', async () => {
+  const { dono, docId } = await enviado();
+  await f('codigotermos', { docId }, { sessao: dono.sessao });
+  await f('aceitartermos', { docId, aceito: true, codigo: await codigoDoEmail(dono.email) }, { sessao: dono.sessao }).catch(() => {});
+  await assert.rejects(f('signPdf', { docId, campos: [] }, { sessao: dono.sessao }), /própria pessoa/);
+});
+
+test('todos os tipos de campo são gravados, e os valores são conferidos', async () => {
+  const lugar = (key, type, y, options) => ({ key, type, xPosition: 40, yPosition: y, Width: 150, Height: 20, options });
+  const mais = [
+    lugar(2, 'name', 20, { status: 'required' }),
+    lugar(3, 'text', 60, { isReadOnly: true, defaultValue: 'Valor combinado: R$ 100' }),
+    lugar(4, 'checkbox', 100, { values: ['Sim', 'Não'], validation: { minRequiredCount: 1, maxRequiredCount: 1 } }),
+    lugar(5, 'radio button', 150, { values: ['A', 'B'], status: 'required' }),
+    lugar(6, 'dropdown', 200, { values: ['PI', 'CE'], status: 'required' }),
+    lugar(7, 'cells', 240, { cellCount: 5, status: 'optional' }),
+    lugar(8, 'date', 280, { response: 'today', isReadOnly: true, validation: { format: 'dd/MM/yyyy' } }),
+    lugar(9, 'text input', 320, { status: 'optional' }),
+  ];
+  const { dono, pessoas: [p], docId } = await enviado(['Maria'], mais);
+  const sessao = await aceitar(p, docId);
+  const certos = { 1: RISCO, 2: 'José Conceição', 3: 'Valor: R$ 1', 4: [0], 5: 'B', 6: 'PI', 7: '12345', 9: 'linha um\nlinha dois é bem maior e precisa quebrar no meio' };
+  const campos = v => Object.entries({ ...certos, ...v }).map(([k, valor]) => ({ pagina: 1, campo: Number(k), valor }));
+  for (const v of [{ 5: 'C' }, { 6: 'SP' }, { 4: [9] }, { 2: { a: 1 } }, { 9: 'x'.repeat(6000) }]) {
+    await assert.rejects(assinar(p, docId, sessao, campos(v)), /não reconhecemos/);
+  }
+  await assert.rejects(assinar(p, docId, sessao, campos({ 4: [] })), /caixas de marcar/);
+  await assert.rejects(assinar(p, docId, sessao, campos({ 2: ' ' })), /obrigatório/);
+  assert.equal((await assinar(p, docId, sessao, campos())).status, 'success');
+  const { pdf } = await arquivoDe(docId, dono.sessao);
+  if (process.env.GUARDAR) (await import('node:fs')).writeFileSync(process.env.GUARDAR, await pdf.save());
+});
+
+const PUT = sessao => ({ sessao, metodo: 'PUT' });
+const doc = id => `classes/contracts_Document/${id}`;
+
+test('segurança: nenhuma função aceita operador do banco no lugar de um texto', async () => {
+  const { sessao } = await cadastrar();
+  const operador = { $regex: '.' };
+  for (const [nome, corpo] of [
+    ['getTemplate', { templateId: operador }],
+    ['getDocument', { docId: operador }],
+    ['recreatedoc', { docId: operador }],
+    ['signPdf', { docId: operador }],
+    ['loginuser', { email: operador, password: 'x' }],
+    ['createdocumentfromapp', { document: { Folder: { objectId: operador } } }],
+  ]) {
+    await assert.rejects(f(nome, corpo, { sessao }), /Pedido inválido/, nome);
+  }
+  for (const nome of ['getcontact', 'getUserId', 'isextenduser', 'senddeleterequest']) {
+    await assert.rejects(f(nome, {}), /Invalid function/, nome);
+  }
+});
+
+test('segurança: modelo só abre e só muda para quem criou', async () => {
+  const { dono: a, pessoas: [p], docId } = await enviado();
+  const { dono: b } = await enviado();
+  const eu = await chamar('users/me', {}, { sessao: a.sessao, metodo: 'GET' });
+  const base = {
+    Name: 'Modelo', URL: await subir(a.sessao),
+    CreatedBy: { __type: 'Pointer', className: '_User', objectId: eu.objectId },
+    Signers: [{ __type: 'Pointer', className: 'contracts_Contactbook', objectId: p.id }],
+  };
+  const modelo = await chamar('classes/contracts_Template', base, { sessao: a.sessao });
+  const rota = `classes/contracts_Template/${modelo.objectId}`;
+  const ver = sessao => f('getTemplate', { templateId: modelo.objectId }, { sessao });
+  assert.equal((await ver(a.sessao)).Name, 'Modelo');
+  await assert.rejects(ver(b.sessao), /deleted or you don't have access/);
+  const convidado = await abrir(p, docId);
+  for (const sessao of [b.sessao, convidado]) {
+    await assert.rejects(chamar(rota, { Name: 'Trocado' }, PUT(sessao)));
+  }
+  await assert.rejects(chamar('classes/contracts_Template', base, {}));
+  for (const n of [1e300, -1, 1.5]) {
+    await assert.rejects(chamar(rota, { RemindOnceInEvery: n }, PUT(a.sessao)), /prazo/);
+  }
+  await chamar(rota, { Name: 'Meu nome novo' }, PUT(a.sessao));
+  assert.equal((await ver(a.sessao)).Name, 'Meu nome novo');
+});
+
+test('segurança: pasta guarda só o nome', async () => {
+  const a = await cadastrar();
+  const eu = await chamar('users/me', {}, { sessao: a.sessao, metodo: 'GET' });
+  const CreatedBy = { __type: 'Pointer', className: '_User', objectId: eu.objectId };
+  const criar = extra => chamar('classes/contracts_Document', { Name: 'Pasta', Type: 'Folder', CreatedBy, ...extra }, { sessao: a.sessao });
+  const pasta = await criar();
+  const URL = await subir(a.sessao);
+  for (const x of [{ URL }, { SignedUrl: URL }, { Signers: [] }, { Placeholders: [] }, { AuditTrail: [] }, { IsCompleted: true }]) {
+    await assert.rejects(criar(x), /guarda só o nome/);
+    await assert.rejects(chamar(doc(pasta.objectId), x, PUT(a.sessao)), /guarda só o nome/);
+  }
+  await chamar(doc(pasta.objectId), { Name: 'Clientes' }, PUT(a.sessao));
+  await assert.rejects(f('getDocument', { docId: pasta.objectId }), /access/);
+  await assert.rejects(f('signPdf', { docId: pasta.objectId, campos: [] }, { sessao: a.sessao }));
+});
+
+test('segurança: rascunho não se aceita nem se assina', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  const molde = await f('getDocument', { docId }, { sessao: dono.sessao });
+  const rascunho = await novoDocumento(dono, {
+    SignedUrl: undefined, URL: await subir(dono.sessao), Placeholders: molde.Placeholders,
+    Signers: [{ __type: 'Pointer', className: 'contracts_Contactbook', objectId: p.id }],
+  });
+  const sessao = await abrir(p, docId);
+  await assert.rejects(f('aceitartermos', { docId: rascunho.objectId, aceito: true }, { sessao }), /Sem permissão/);
+  await assert.rejects(assinar(p, rascunho.objectId, sessao), /Sem permissão/);
+});
+
+test('segurança: só conclui com a assinatura de todas as pessoas do documento', async () => {
+  const { dono, pessoas: [a, b], docId } = await enviado(['Ana', 'Beto']);
+  const { Placeholders } = await f('getDocument', { docId }, { sessao: dono.sessao });
+  const Signers = [a, b].map(p => ({ __type: 'Pointer', className: 'contracts_Contactbook', objectId: p.id }));
+  const semCampo = Placeholders.map((l, i) => (i ? l : { ...l, placeHolder: [] }));
+  for (const errado of [
+    { Signers, Placeholders: [Placeholders[1]] },
+    { Signers: [Signers[1]], Placeholders },
+    { Signers, Placeholders: [Placeholders[1], Placeholders[1]] },
+    { Signers, Placeholders: semCampo },
+    { Signers },
+  ]) {
+    await assert.rejects(novoDocumento(dono, errado), /lugar de assinatura para cada pessoa/);
+  }
+  assert.equal((await assinar(b, docId, await aceitar(b, docId))).status, 'success');
+  assert.ok(!(await f('getDocument', { docId }, { sessao: dono.sessao })).IsCompleted);
+  assert.equal((await assinar(a, docId, await aceitar(a, docId))).status, 'success');
+  assert.ok((await f('getDocument', { docId }, { sessao: dono.sessao })).IsCompleted);
+});
+
+test('segurança: assinatura guardada só passa pelo servidor', async () => {
+  const a = await cadastrar();
+  const eu = await chamar('users/me', {}, { sessao: a.sessao, metodo: 'GET' });
+  const s = await f('savesignature', { userId: eu.objectId, signature: RISCO }, { sessao: a.sessao });
+  assert.ok(s.objectId);
+  for (const sessao of [undefined, a.sessao]) {
+    for (const rota of ['classes/contracts_Signature', `classes/contracts_Signature/${s.objectId}`]) {
+      await assert.rejects(chamar(rota, {}, { sessao, metodo: 'GET' }));
+    }
+    await assert.rejects(chamar(`classes/contracts_Signature/${s.objectId}`, { ImageURL: RISCO }, PUT(sessao)));
+  }
+  const minha = await f('getdefaultsignature', { userId: eu.objectId }, { sessao: a.sessao });
+  assert.equal(minha.objectId, s.objectId);
+});
+
+test('segurança: só o dono refaz, a recusa não se desfaz e o prazo novo fica registrado', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  await assert.rejects(f('recreatedoc', { docId }, { sessao }), /not found/);
+  const iso = new Date(Date.now() + 40 * 864e5).toISOString();
+  await chamar(doc(docId), { ExpiryDate: { __type: 'Date', iso } }, PUT(dono.sessao));
+  await assert.rejects(chamar(doc(docId), { ExpiryDate: { __op: 'Delete' } }, PUT(dono.sessao)), /prazo/);
+  await new Promise(s => setTimeout(s, 500));
+  const t = await f('trilha', { docId }, { sessao: dono.sessao });
+  assert.equal(t.linhas.filter(l => l.evento.startsWith('Prazo')).length, 1);
+  const eu = await chamar('users/me', {}, { sessao, metodo: 'GET' });
+  await f('declinedoc', { docId, userId: eu.objectId, reason: 'não concordo' }, { sessao });
+  for (const x of [{ IsDeclined: false }, { DeclineReason: 'outro' }, { SendinOrder: true }]) {
+    await assert.rejects(chamar(doc(docId), x, PUT(dono.sessao)), /não pode ser alterado/);
+  }
+  assert.ok((await f('recreatedoc', { docId }, { sessao: dono.sessao })).objectId);
+});
+
+test('segurança: envio de arquivo para abrir senha exige conta, e apagar conta por link não existe', async () => {
+  const raiz = API.replace(/\/app$/, '');
+  const corpo = new FormData();
+  corpo.append('file', new Blob([Buffer.from(PDF, 'base64')]), 'certificate.pdf');
+  assert.equal((await fetch(`${raiz}/decryptpdf`, { method: 'POST', body: corpo })).status, 401);
+  assert.equal((await fetch(`${raiz}/delete-account/abc`)).status, 404);
+});
+
+test('campo travado vazio continua vazio, e o texto de quem assina cabe no campo', async () => {
+  const lugar = (key, type, options) => ({ key, type, xPosition: 40, yPosition: 40 * key, Width: 150, Height: 20, options });
+  const { pessoas: [p], docId } = await enviado(['Maria'], [
+    lugar(2, 'text input', { status: 'optional' }),
+    lugar(3, 'text input', { isReadOnly: true, status: 'required' }),
+  ]);
+  const sessao = await aceitar(p, docId);
+  const campos = t => [{ pagina: 1, campo: 1, valor: RISCO }, { pagina: 1, campo: 2, valor: t }, { pagina: 1, campo: 3, valor: 'x'.repeat(4000) }];
+  for (const t of ['a\n'.repeat(30), 'x'.repeat(4000)]) {
+    await assert.rejects(assinar(p, docId, sessao, campos(t)), /não cabe/);
+  }
+  assert.equal((await assinar(p, docId, sessao, campos('Rua das Flores, 123, Centro, perto da praça'))).status, 'success');
+});
+
+test('conta bloqueada não entra pelo código do e-mail', async () => {
+  const a = await cadastrar();
+  const antigo = await codigoDoEmail(a.email);
+  const { id } = await contaDe(a.email);
+  await adm('bloquear', { id });
+  await f('SendOTPMailV1', { email: a.email });
+  let otp = antigo;
+  for (let i = 0; i < 25 && otp === antigo; i++) {
+    await new Promise(s => setTimeout(s, 200));
+    otp = await codigoDoEmail(a.email);
+  }
+  await assert.rejects(f('AuthLoginAsMail', { email: a.email, otp }), /bloqueada/);
 });

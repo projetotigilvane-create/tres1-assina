@@ -664,7 +664,7 @@ function Login() {
                   <input
                     type="text"
                     inputMode="numeric"
-                    maxLength={4}
+                    maxLength={6}
                     className="op-input op-input-bordered op-input-sm w-full text-xs"
                     id="ContactBookOtp"
                     value={state.contactBookOtp}

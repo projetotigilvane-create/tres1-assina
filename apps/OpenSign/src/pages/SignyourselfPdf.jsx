@@ -11,10 +11,8 @@ import EmailComponent from "../components/pdf/EmailComponent";
 import WidgetComponent from "../components/pdf/WidgetComponent";
 import PdfDeclineModal from "../primitives/PdfDeclineModal";
 import {
-  getTenantDetails,
+  signPdfFun,
   contractDocument,
-  embedDocId,
-  embedWidgetsToDoc,
   defaultWidthHeight,
   getFontSizeForHeight,
   contractUsers,
@@ -25,8 +23,6 @@ import {
   cellsWidget,
   convertPdfArrayBuffer,
   textInputWidget,
-  fetchImageBase64,
-  changeImageWH,
   handleSendOTP,
   getEmailVerificationError,
   getContainerScale,
@@ -88,8 +84,6 @@ function SignYourSelf() {
   const windowSize = useWindowSize();
   const { scrollRef } = useScroll();
   const isShowModal = useSelector((state) => state.widget.isShowModal);
-  const appName =
-    "Tres1 Assina";
   const divRef = useRef(null);
   const nodeRef = useRef(null);
   const pdfRef = useRef();
@@ -645,12 +639,14 @@ function SignYourSelf() {
       const res = await docCls.save();
       if (res) {
         if (res) {
-          pdfDetails[0] = { ...pdfDetails[0], URL: pdfUrl };
+          pdfDetails[0] = { ...pdfDetails[0], URL: pdfUrl || pdfDetails[0].URL };
         }
       }
+      return true;
     } catch (e) {
       console.log("error", e);
       alert(t("something-went-wrong-mssg"));
+      return false;
     }
   };
   //function for send placeholder's co-ordinate(x,y) position embed signature url or stamp url
@@ -722,31 +718,27 @@ function SignYourSelf() {
         setIsUiLoading(true);
         // Load a PDFDocument from the existing PDF bytes
         try {
-          const pdfDoc = await PDFDocument.load(pdfArrayBuffer);
-          const isSignYourSelfFlow = true;
-          const extUserPtr = pdfDetails[0].ExtUserPtr;
-          const HeaderDocId = extUserPtr?.HeaderDocId;
-          //embed document's object id to all pages in pdf document
-          if (!HeaderDocId) {
-            //pdfOriginalWH contained all pdf's pages width,height & pagenumber in array format
-            await embedDocId(pdfOriginalWH, pdfDoc, documentId);
+          // O servidor assina o que está guardado: grava antes o PDF e o lugar dos campos.
+          if (!(await autosavedetails())) {
+            setIsUiLoading(false);
+            return;
           }
-          //embed all widgets in document
-          const pdfBytes = await embedWidgetsToDoc(
-            xyPosition,
-            pdfDoc,
-            isSignYourSelfFlow,
-            scale
+          const res = await signPdfFun(
+            documentId,
+            undefined,
+            jsonSender.objectId,
+            xyPosition
           );
-          //function for call to embed signature in pdf and get digital signature pdf
-          if (!pdfBytes?.error) {
-            await signPdfFun(pdfBytes, documentId);
+          if (res?.status === "success") {
+            setPdfUrl(res);
+            dispatch(setTypedSignFont("Fasthand"));
+            getDocumentDetails(false);
           } else {
             setIsUiLoading(false);
             setIsAlert({
               header: t("error"),
               isShow: true,
-              alertMessage: t("pdf-uncompatible", { appName: appName })
+              alertMessage: res?.message || t("something-went-wrong-mssg")
             });
           }
         } catch (err) {
@@ -785,62 +777,6 @@ function SignYourSelf() {
       });
     }
   }
-  //function for get digital signature
-  const signPdfFun = async (base64Url, documentId) => {
-    let isCustomCompletionMail = false;
-    const tenantDetails = await getTenantDetails(jsonSender.objectId);
-    if (tenantDetails && tenantDetails === "user does not exist!") {
-      alert(t("user-not-exist"));
-    } else {
-      if (
-        tenantDetails?.CompletionBody &&
-        tenantDetails?.CompletionSubject
-      ) {
-        isCustomCompletionMail = true;
-      }
-    }
-    // below for loop is used to get first signature of user to send if to signpdf
-    // for adding it in completion certificate
-    let getSignature;
-    for (let item of xyPosition) {
-      if (!getSignature) {
-        const typeExist = item.pos.some((data) => data?.type);
-        if (typeExist) {
-          getSignature = item.pos.find((data) => data?.type === "signature");
-        } else {
-          getSignature = item.pos.find((data) => !data.isStamp);
-        }
-      }
-    }
-    let base64Sign = getSignature.SignUrl;
-    //check https type signature (default signature exist) then convert in base64
-    const isUrl = base64Sign.includes("https");
-    if (isUrl) {
-      try {
-        base64Sign = await fetchImageBase64(base64Sign);
-      } catch (e) {
-        console.log("error", e);
-        alert(t("something-went-wrong-mssg"));
-      }
-    }
-    //change image width and height to 300/120 in png base64
-    const imagebase64 = await changeImageWH(base64Sign);
-    //remove suffiix of base64 (without type)
-    const suffixbase64 = imagebase64 && imagebase64.split(",").pop();
-    const params = {
-      pdfFile: base64Url,
-      docId: documentId,
-      isCustomCompletionMail: isCustomCompletionMail,
-      signature: suffixbase64,
-    };
-    const resSignPdf = await Parse.Cloud.run("signPdf", params);
-    if (resSignPdf) {
-      const signedpdf = JSON.parse(JSON.stringify(resSignPdf));
-      setPdfUrl(signedpdf);
-      dispatch(setTypedSignFont("Fasthand"));
-      getDocumentDetails(false);
-    }
-  };
   //function for save x and y position and show signature  tab on that position
   const handleTabDrag = (key) => {
     setDragKey(key);

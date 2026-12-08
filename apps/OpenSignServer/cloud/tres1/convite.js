@@ -15,6 +15,7 @@ export async function prepararConvite(request) {
   q.notEqualTo('IsArchive', true);
   q.notEqualTo('IsDeclined', true);
   q.notEqualTo('IsCompleted', true);
+  q.notEqualTo('Type', 'Folder');
   const doc = await q.first({ useMasterKey: true });
   const pessoas = doc?.get('Signers') || [];
   const contato = pessoas.find(s => emailLimpo(s.get('Email')) === para);

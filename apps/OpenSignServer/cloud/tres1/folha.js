@@ -86,7 +86,7 @@ export default async function gerarFolha(docDetails) {
   y -= texto('Datas e horas no horário de Brasília.', { cor: CINZA }) + 2;
 
   const dono = docDetails.ExtUserPtr || {};
-  const original = trilha.find(l => l.evento === 'enviado' && l.detalhe)?.detalhe.split(' ').at(-1);
+  const original = trilha.findLast(l => l.evento === 'enviado' && l.detalhe)?.detalhe.split(' ').at(-1);
   const fim = trilha.findLast(l => l.evento === 'assinou')?.em || docDetails.completedAt;
   titulo('Documento');
   campo('Nome', docDetails.Name);

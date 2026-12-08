@@ -1,9 +1,11 @@
+import './guarda.js';
 import { erro } from './base.js';
 import * as cadastro from './cadastro.js';
 import * as painel from './administracao.js';
 import * as termos from './termos.js';
-import { registrarWhatsapp, verTrilha } from './trilha.js';
+import { pessoaNoDocumento, registrarWhatsapp, verTrilha } from './trilha.js';
 import { anotarArquivo, conferirArquivos } from './arquivo.js';
+import { comTrava } from './trava.js';
 import { trocarEmail } from './trocaremail.js';
 import { antesDeEntrar, depoisDeEntrar, protegerPerfil, protegerUsuario } from './contas.js';
 
@@ -27,7 +29,10 @@ Parse.Cloud.define('codigotermos', termos.codigoTermos);
 Parse.Cloud.define('aceitartermos', termos.aceitarTermos);
 Parse.Cloud.define('trilha', verTrilha);
 Parse.Cloud.define('enviowhatsapp', registrarWhatsapp);
-Parse.Cloud.define('trocaremail', trocarEmail);
+Parse.Cloud.define('trocaremail', async r => {
+  await pessoaNoDocumento(r, r.params.docId);
+  return comTrava(r.params.docId, () => trocarEmail(r));
+});
 
 // Documento enviado é prova: não se apaga pelo navegador.
 Parse.Cloud.beforeDelete('contracts_Document', r => {
@@ -35,7 +40,6 @@ Parse.Cloud.beforeDelete('contracts_Document', r => {
 });
 
 Parse.Cloud.afterSave(Parse.File, anotarArquivo);
-Parse.Cloud.beforeSave('contracts_Signature', conferirArquivos);
 Parse.Cloud.beforeSave('partners_Tenant', conferirArquivos);
 
 // O contato diz quem assina: pelo navegador só se apaga, nunca se troca a pessoa.
@@ -46,9 +50,9 @@ Parse.Cloud.beforeSave('contracts_Contactbook', r => {
   }
 });
 
-// Espaço usado e lista de arquivos: só o servidor lê e grava.
+// Assinaturas guardadas, espaço usado e lista de arquivos: só o servidor lê e grava.
 for (const gancho of ['beforeSave', 'beforeFind']) {
-  for (const classe of ['partners_TenantCredits', 'partners_DataFiles']) {
+  for (const classe of ['contracts_Signature', 'partners_TenantCredits', 'partners_DataFiles']) {
     Parse.Cloud[gancho](classe, r => {
       if (!r.master) throw erro('Sem permissão.');
     });

@@ -36,6 +36,7 @@ export default async function saveSignature(request) {
       signatureCls.set('UserId', userPtr);
     }
     await conferirArquivos({ object: signatureCls, original: minha, user: request.user });
+    signatureCls.setACL(new Parse.ACL({ [userId]: { read: true, write: true } }));
     const signRes = await signatureCls.save(null, { useMasterKey: true });
     return signRes;
   } catch (err) {

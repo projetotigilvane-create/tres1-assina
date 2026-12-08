@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Parse from "parse";
 import { appInfo } from "../constant/appinfo";
-import { NavLink, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import {
   getAppLogo,
   openInNewTab,
@@ -286,19 +286,6 @@ const AddAdmin = () => {
                   <h2 className="text-[30px] text-center mt-3 font-medium">
                     {t("opensign-setup", { appName })}
                   </h2>
-                  <NavLink
-                    to="https://discord.com/invite/xe9TDuyAyj"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-center text-sm mt-1 text-[blue] cursor-pointer"
-                  >
-                    {t("join-discord")}
-                    <i
-                      aria-hidden="true"
-                      className="fa-brands fa-discord ml-1"
-                    ></i>
-                    {/* <span className="fa-sr-only">OpenSign&apos;s Discord</span> */}
-                  </NavLink>
                   <div className="px-6 py-3 text-xs">
                     <label className="block ">
                       {t("name")}{" "}
@@ -496,7 +483,7 @@ const AddAdmin = () => {
                         className="op-input op-input-bordered w-full mt-1"
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        maxLength={4}
+                        maxLength={6}
                         autoFocus
                         required
                         value={codigo}

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect
 } from "react";
-import { PDFDocument } from "pdf-lib";
 import "../styles/signature.css";
 import Parse from "parse";
 import axios from "axios";
@@ -21,13 +20,10 @@ import {
 } from "../redux/reducers/widgetSlice";
 import {
   contractDocument,
-  embedWidgetsToDoc,
-  embedDocId,
   pdfNewWidthFun,
   signPdfFun,
   addDefaultSignatureImg,
   convidar,
-  convertPdfArrayBuffer,
   contractUsers,
   contactBook,
   handleToPrint,
@@ -84,12 +80,9 @@ function PdfRequestFiles(
   const dispatch = useDispatch();
   const windowSize = useWindowSize();
   const { scrollRef } = useScroll();
-  const prefillImg = useSelector((state) => state.widget.prefillImg);
   const isShowModal = useSelector((state) => state.widget.isShowModal);
   const defaultSignImg = useSelector((state) => state.widget.defaultSignImg);
   const myInitial = useSelector((state) => state.widget.myInitial);
-  const appName =
-    "Tres1 Assina";
   const [pdfDetails, setPdfDetails] = useState([]);
   const [signedSigners, setSignedSigners] = useState([]);
   const [unsignedSigners, setUnSignedSigners] = useState([]);
@@ -106,7 +99,6 @@ function PdfRequestFiles(
     isLoad: true,
     message: t("loading-mssg")
   });
-  const [isDocId, setIsDocId] = useState(false);
   const [pdfNewWidth, setPdfNewWidth] = useState();
   const [pdfOriginalWH, setPdfOriginalWH] = useState([]);
   const [signerPos, setSignerPos] = useState([]);
@@ -481,7 +473,6 @@ function PdfRequestFiles(
         }
         //condition to check already signed document by someone
         if (audittrailData && audittrailData.length > 0) {
-          setIsDocId(true);
           for (const item of placeholdersOrSigners) {
             const checkEmail = item?.email;
             //if email exist then compare user signed by using email else signers objectId
@@ -524,7 +515,6 @@ function PdfRequestFiles(
         ) {
           setIsReqSignTourDisabled(true);
         } else {
-          const isEnableOTP = documentData?.[0]?.IsEnableOTP || false;
           const sessionToken = localStorage.getItem("accesstoken");
           if (sessionToken) {
             //condition to check current user exist in contracts_Users class and check tour message status
@@ -570,26 +560,6 @@ function PdfRequestFiles(
               } else if (res.length === 0) {
                 setHandleError(t("user-not-exist"));
               }
-            }
-          } else if (!isEnableOTP) {
-            try {
-              const resContact = await axios.post(
-                `${localStorage.getItem("baseUrl")}functions/getcontact`,
-                { contactId: currUserId },
-                {
-                  headers: {
-                    "Content-Type": "application/json",
-                    "X-Parse-Application-Id": localStorage.getItem("parseAppId")
-                  }
-                }
-              );
-              const contact = resContact?.data?.result;
-              storeSignerDetails(contact);
-              setContractName("_Contactbook");
-              setSignerUserId(contact?.objectId);
-              handleTourStatus(isTourEnabled, contact?.TourStatus);
-            } catch (error) {
-              console.log("err while getting tourstatus", error);
             }
           }
         }
@@ -710,13 +680,10 @@ function PdfRequestFiles(
           } else {
             // `widgets` is Used to return widgets details with page number of current user
             const widgets = checkUser?.[0]?.placeHolder;
-            let pdfArrBuffer;
-            const isSignYourSelfFlow = false;
             //`contractDocument` function used to get updated SignedUrl
             // to resolve issue of widgets get remove automatically when more than 1 signers try to sign doc at a time
             const documentData = await contractDocument(docId);
             if (documentData && documentData.length > 0) {
-              const url = documentData[0]?.SignedUrl || documentData[0]?.URL;
               const isDeclined = documentData?.[0]?.IsDeclined || false;
               if (isDeclined) {
                 setIsDecline({
@@ -727,30 +694,6 @@ function PdfRequestFiles(
                 });
                 setIsUiLoading(false);
                 return;
-              }
-              //convert document url in array buffer format to use embed widgets in pdf using pdf-lib
-              const arrayBuffer = await convertPdfArrayBuffer(url);
-              if (arrayBuffer === "Error") {
-                setHandleError("Error: invalid document!");
-              } else {
-                pdfArrBuffer = arrayBuffer;
-              }
-              const prefillDetails = signerPos.find(
-                (x) => x.Role === "prefill"
-              );
-              //condition to embed prefill widgets details in pdf in public signing flow
-              if (prefillDetails && props.templateId) {
-                const prefillwidgets = prefillDetails?.placeHolder;
-                const pdfDoc = await PDFDocument.load(pdfArrBuffer);
-                const pdfbase64 = await embedWidgetsToDoc(
-                  prefillwidgets,
-                  pdfDoc,
-                  isSignYourSelfFlow,
-                  scale,
-                  prefillImg
-                );
-                //convert base64 to arraybuffer is used in pdf-lib
-                pdfArrBuffer = base64ToArrayBuffer(pdfbase64);
               }
             } else if (
               documentData === "Error: Something went wrong!" ||
@@ -765,58 +708,29 @@ function PdfRequestFiles(
               setHandleError("Document not Found!");
             }
             try {
-              const pdfDoc = await PDFDocument.load(pdfArrBuffer);
-              const extUserPtr = pdfDetails[0].ExtUserPtr;
-              const HeaderDocId = extUserPtr?.HeaderDocId;
-              //embed document's object id to all pages in pdf document
-              if (!HeaderDocId) {
-                if (!isDocId) {
-                  //pdfOriginalWH contained all pdf's pages width,height & pagenumber in array format
-                  await embedDocId(pdfOriginalWH, pdfDoc, docId);
-                }
-              }
-              //embed all widgets in document
-              const pdfBytes = await embedWidgetsToDoc(
-                widgets,
-                pdfDoc,
-                isSignYourSelfFlow,
-                scale
+              const objectId = pdfDetails?.[0]?.ExtUserPtr?.UserId?.objectId;
+              // O servidor grava a assinatura no PDF; daqui sai só o que foi preenchido.
+              const resSign = await signPdfFun(
+                docId,
+                contactId,
+                objectId,
+                widgets
               );
-              //get ExistUserPtr object id of user class to get tenantDetails
-              if (!pdfBytes?.error) {
-                const objectId = pdfDetails?.[0]?.ExtUserPtr?.UserId?.objectId;
-                //function for call to embed signature in pdf and get digital signature pdf
-                const resSign = await signPdfFun(
-                  pdfBytes,
-                  docId,
-                  contactId,
-                  objectId,
-                  widgets,
-                      "Signed"
-                );
-                if (resSign && resSign.status === "success") {
-                  dispatch(setTypedSignFont("Fasthand"));
-                  resSign.data &&
-                    (await processAfterSignComplete({
-                      docId,
-                      contactId,
-                      signedFileUrl: resSign.data,
-                      expiryDate: expiry
-                    }));
-                } else {
-                  setIsUiLoading(false);
-                  setIsAlert({
-                    title: "Error",
-                    isShow: true,
-                    alertMessage: resSign.message
-                  });
-                }
+              if (resSign && resSign.status === "success") {
+                dispatch(setTypedSignFont("Fasthand"));
+                resSign.data &&
+                  (await processAfterSignComplete({
+                    docId,
+                    contactId,
+                    signedFileUrl: resSign.data,
+                    expiryDate: expiry
+                  }));
               } else {
                 setIsUiLoading(false);
                 setIsAlert({
                   title: "Error",
                   isShow: true,
-                  alertMessage: t("pdf-uncompatible", { appName: appName })
+                  alertMessage: resSign.message
                 });
               }
             } catch (err) {

@@ -28,4 +28,4 @@ export const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const maxTitleLength = 250; // 250 characters
 export const maxNoteLength = 200; // 200 characters
 export const maxDescriptionLength = 500; // 500 characters
-export const maxFileSize = 80; // for cloud 10MB / 80MB for self-hosted
+export const maxFileSize = 10; // MB; o servidor grátis tem pouca memória e o banco, 512 MB

@@ -79,8 +79,8 @@ function SendEmailVerification({ onVerified }) {
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
-            pattern="[0-9]{4}"
-            maxLength={4}
+            pattern="[0-9]{6}"
+            maxLength={6}
             placeholder={t("otp-placeholder")}
             className="w-full op-input op-input-bordered op-input-sm text-xs mt-2"
             value={otp}

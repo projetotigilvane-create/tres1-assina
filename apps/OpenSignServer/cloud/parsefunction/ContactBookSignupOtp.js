@@ -51,7 +51,7 @@ const sendOtp = async user => {
     throw new Parse.Error(429, 'Please wait before requesting another verification code.');
   }
 
-  let code = Math.floor(1000 + Math.random() * 9000);
+  const code = crypto.randomInt(100000, 1000000);
   const brand = resolveBrandContext({});
   const AppName = brand.productName;
   const sender = smtpenable ? process.env.SMTP_USER_EMAIL : process.env.MAILGUN_SENDER;
@@ -104,9 +104,9 @@ export const verifyContactBookSignupOtp = async request => {
   }
   await assertEmailOtpNotLocked(email);
 
-  if (!/^\d{4}$/.test(otp)) {
+  if (!/^\d{6}$/.test(otp)) {
     await recordEmailOtpFailure(email);
-    throw new Parse.Error(Parse.Error.INVALID_ARGUMENT, 'Enter the four-digit verification code.');
+    throw new Parse.Error(Parse.Error.INVALID_ARGUMENT, 'Digite o código de 6 números.');
   }
 
   const expiresAt = user.get('contactBookSignupOtpExpiresAt');

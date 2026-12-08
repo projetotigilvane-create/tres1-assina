@@ -1,26 +1,18 @@
-import fs from 'node:fs';
 import multer from 'multer';
 import Coherentpdf from 'coherentpdf';
 
-const storage = multer.diskStorage({
-  destination(req, file, cb) {
-    cb(null, 'exports');
-  },
-  filename(req, file, cb) {
-    cb(null, file.originalname);
-  },
+// Só na memória: um arquivo de fora nunca entra na pasta de onde saem os anexos.
+export const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
 });
 
-export const upload = multer({ storage });
-
 export default async function decryptpdf(req, res) {
-  const inputPath = req.file.path;
+  if (!req.file) return res.status(400).json({ error: 'Envie um arquivo.' });
   const password = req.body.password || '';
   try {
-    const file = fs.readFileSync(inputPath);
-    const pdf = await Coherentpdf.fromMemory(file, password);
+    const pdf = await Coherentpdf.fromMemory(req.file.buffer, password);
     await Coherentpdf.decryptPdf(pdf, password);
-    // Get decrypted buffer directly from memory (no file I/O)
     const buffer = await Coherentpdf.toMemory(pdf, false, false);
     res.set({
       'Content-Type': 'application/pdf',
@@ -28,11 +20,9 @@ export default async function decryptpdf(req, res) {
       'Content-Length': buffer.length,
     });
     res.send(buffer);
-    fs.unlink(inputPath, () => {});
   } catch (err) {
-    fs.unlink(inputPath, () => {});
     console.log('Error in decrypt file: ', err);
-    let code = err?.code ? err.code : 400;
+    let code = 400;
     let message = err?.[2]?.c ? err[2].c : 'Something went wrong.';
     if (err?.[2]?.c?.includes('Bad password') || err?.[2]?.c?.includes('decrypt_pdf_inner')) {
       code = 401;

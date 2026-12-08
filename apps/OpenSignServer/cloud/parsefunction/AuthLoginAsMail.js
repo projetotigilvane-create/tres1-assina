@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { cloudServerUrl, serverAppId } from '../../Utils.js';
+import { antesDeEntrar } from '../tres1/contas.js';
 import { pessoaNoDocumento, registrar, trilhaDe } from '../tres1/trilha.js';
 import { checkEmailOtp, getOtpEmail } from './emailOtp.js';
 
@@ -14,6 +15,7 @@ export default async function AuthLoginAsMail(request) {
     query.equalTo('email', email);
     const user = await query.first({ useMasterKey: true });
     if (!user) return 'user not found!';
+    await antesDeEntrar({ object: user });
 
     const { data: result } = await axios({
       method: 'POST',

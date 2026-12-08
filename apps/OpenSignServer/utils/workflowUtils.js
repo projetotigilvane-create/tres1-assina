@@ -20,6 +20,24 @@ export function isCompletionRelevant(placeholder) {
   return true;
 }
 
+export const idDoLugar = p => p?.signerObjId || p?.signerPtr?.objectId || p?.signerPtr?.id || '';
+
+// Só termina quando cada pessoa e cada lugar do documento têm a própria assinatura.
+export function todosAssinaram({ Signers, Placeholders, AuditTrail }) {
+  if (!Signers?.length) return true;
+  const feitos = new Set(
+    (AuditTrail || [])
+      .filter(a => COMPLETION_ACTIVITIES.includes(a?.Activity))
+      .map(a => a.UserPtr?.objectId)
+  );
+  const lugares = (Placeholders || []).filter(isCompletionRelevant);
+  return (
+    lugares.length > 0 &&
+    Signers.every(s => feitos.has(s.objectId)) &&
+    lugares.every(l => feitos.has(idDoLugar(l)))
+  );
+}
+
 // Locate a placeholder index by signerObjId. Prefill placeholders are
 // excluded so caller indices stay aligned with the participant list.
 export function findPlaceholderIndex(placeholders, signerObjId) {

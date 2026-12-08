@@ -18,56 +18,35 @@ export default async function GetTemplate(request) {
     }
     if (templateId && userEmail) {
       try {
-        let template = new Parse.Query('contracts_Template');
-        template.equalTo('objectId', templateId);
-        template.notEqualTo('IsArchive', true);
-        template.include('ExtUserPtr');
-        template.include('Signers');
-        template.include('CreatedBy');
-        template.include('ExtUserPtr.TenantId');
-        template.include('Bcc');
-        template.include('Cc');
-
+        let template;
         const extUserQuery = new Parse.Query('contracts_Users');
         extUserQuery.equalTo('Email', userEmail);
         extUserQuery.include('TeamIds');
         const extUser = await extUserQuery.first({ useMasterKey: true });
         if (extUser) {
           const _extUser = JSON.parse(JSON.stringify(extUser));
-          if (_extUser?.TeamIds && _extUser.TeamIds?.length > 0) {
-            let teamsArr = [];
-            _extUser?.TeamIds?.forEach(x => (teamsArr = [...teamsArr, ...x.Ancestors]));
-            // Create the first query
-            const sharedWithTeamQuery = new Parse.Query('contracts_Template');
-            sharedWithTeamQuery.containedIn('SharedWith', teamsArr);
-
-            // Create the second query
-            const sharedWithJsersQuery = new Parse.Query('contracts_Template');
-            sharedWithJsersQuery.equalTo('SharedWithUsers', {
-              __type: 'Pointer',
-              className: 'contracts_Users',
-              objectId: extUser.id,
-            });
-            // Create the third query
-            const createdByQuery = new Parse.Query('contracts_Template');
-            createdByQuery.equalTo('ExtUserPtr', {
-              __type: 'Pointer',
-              className: 'contracts_Users',
-              objectId: extUser.id,
-            });
-            template = Parse.Query.or(sharedWithTeamQuery, sharedWithJsersQuery, createdByQuery);
-            template.equalTo('objectId', templateId);
-            template.notEqualTo('IsArchive', true);
-            template.include('ExtUserPtr');
-            template.include('Signers');
-            template.include('CreatedBy');
-            template.include('ExtUserPtr.TenantId');
-            template.include('Placeholders.signerPtr');
-            template.include('Bcc');
-            template.include('Cc');
+          // Só quem criou ou com quem foi compartilhado.
+          const teamsArr = (_extUser.TeamIds || []).flatMap(x => x.Ancestors || []);
+          const eu = { __type: 'Pointer', className: 'contracts_Users', objectId: extUser.id };
+          const formas = [
+            new Parse.Query('contracts_Template').equalTo('ExtUserPtr', eu),
+            new Parse.Query('contracts_Template').equalTo('SharedWithUsers', eu),
+          ];
+          if (teamsArr.length) {
+            formas.push(new Parse.Query('contracts_Template').containedIn('SharedWith', teamsArr));
           }
+          template = Parse.Query.or(...formas);
+          template.equalTo('objectId', templateId);
+          template.notEqualTo('IsArchive', true);
+          template.include('ExtUserPtr');
+          template.include('Signers');
+          template.include('CreatedBy');
+          template.include('ExtUserPtr.TenantId');
+          template.include('Placeholders.signerPtr');
+          template.include('Bcc');
+          template.include('Cc');
         }
-        const res = await template.first({ useMasterKey: true });
+        const res = await template?.first({ useMasterKey: true });
         if (res) {
           const templateRes = JSON.parse(JSON.stringify(res));
           delete templateRes?.ExtUserPtr?.TenantId?.FileAdapters;

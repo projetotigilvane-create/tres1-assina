@@ -12,7 +12,9 @@ export default async function recreateDocument(request) {
   try {
     const docQuery = new Parse.Query('contracts_Document');
     docQuery.equalTo('objectId', docId);
+    docQuery.equalTo('CreatedBy', request.user);
     docQuery.notEqualTo('IsArchive', true);
+    docQuery.notEqualTo('Type', 'Folder');
     docQuery.exclude([
       'DocSentAt',
       'SignedUrl',

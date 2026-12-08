@@ -20,6 +20,8 @@ import { comTelas } from './utils/telas.js';
 import { SSOAuth } from './auth/authadapter.js';
 import runDbMigrations from './migrationdb/index.js';
 import { validateSignedLocalUrl } from './cloud/parsefunction/getSignedUrl.js';
+// Um erro esquecido em uma tarefa de fundo não pode derrubar o sistema para todos.
+process.on('unhandledRejection', e => console.error('erro sem tratamento:', e?.message || e));
 let fsAdapter;
 
 if (process.env.ARQUIVOS_NO_BANCO === 'true') {
@@ -116,7 +118,7 @@ export const config = {
   appId: serverAppId,
   logLevel: ['error'],
   maxLimit: 500,
-  maxUploadSize: '100mb',
+  maxUploadSize: '25mb',
   masterKey: process.env.MASTER_KEY, //Add your master key here. Keep it secret!
   masterKeyIps: ['127.0.0.1', '::1'], // só o próprio servidor
   serverURL: cloudServerUrl, // Don't forget to change to https if needed
@@ -176,8 +178,8 @@ export const app = express();
 // Quantos proxies confiáveis existem na frente do servidor (0 = nenhum).
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
 app.use(cors());
-app.use(express.json({ limit: '100mb' }));
-app.use(express.urlencoded({ limit: '100mb', extended: true }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use(function (req, res, next) {
   // O IP vale como prova na assinatura e no limite do teste: não pode vir do visitante.
   const daNuvem = process.env.IP_CABECALHO && req.headers[process.env.IP_CABECALHO];

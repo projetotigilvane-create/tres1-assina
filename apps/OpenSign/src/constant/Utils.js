@@ -923,70 +923,44 @@ export const handleSignYourselfWidgetResize = (
   setXyPosition(updated);
 };
 
+// O que a pessoa preencheu, campo por campo. O servidor grava no PDF guardado lá.
+export const camposPreenchidos = async (widgets) => {
+  const figuras = ["signature", "stamp", "initials", "image", drawWidget];
+  const campos = [];
+  for (const { pageNumber, pos } of widgets || []) {
+    for (const w of pos) {
+      let valor = w.options?.response;
+      if (!isEmptyValue(valor) && (!w.type || figuras.includes(w.type))) {
+        valor = await convertBase64ToImg(valor, {
+          Width: w.Width || defaultWidthHeight(w.type).width,
+          Height: w.Height || defaultWidthHeight(w.type).height
+        });
+      }
+      campos.push({ pagina: pageNumber, campo: w.key, valor });
+    }
+  }
+  return campos;
+};
+
 //function for call cloud function signPdf and generate digital signature
 export const signPdfFun = async (
-  base64Url,
   documentId,
   signerObjectId,
   objectId,
-  widgets,
-  activity
+  widgets
 ) => {
-  let isCustomCompletionMail = false;
   try {
-    //qes: skip getTenantDetails when objectId is unavailable (QES redirect-back)
     if (objectId) {
       //get tenant details
       const tenantDetails = await getTenantDetails(objectId);
       if (tenantDetails && tenantDetails === "user does not exist!") {
         return { status: "error", message: "User does not exist." };
-      } else {
-        if (tenantDetails?.CompletionBody && tenantDetails?.CompletionSubject) {
-          isCustomCompletionMail = true;
-        }
       }
     }
-    //qes: skip widget-based signature extraction (eID Easy already signed the PDF)
-    let suffixbase64 = ""; //qes: declare outside for QES path
-    // below for loop is used to get first signature of user to send if to signpdf
-    // for adding it in completion certificate
-    let getSignature;
-    for (let item of widgets) {
-      if (!getSignature) {
-        const typeExist = item.pos.some((data) => data?.type);
-        if (typeExist) {
-          getSignature = item.pos.find((data) => data?.type === "signature");
-        } else {
-          getSignature = item.pos.find((data) => !data.isStamp);
-        }
-      }
-    }
-
-    let base64Sign = getSignature?.SignUrl;
-    if (base64Sign) {
-      //check https type signature (default signature exist) then convert in base64
-      const isUrl = base64Sign.includes("https");
-      if (isUrl) {
-        try {
-          base64Sign = await fetchImageBase64(base64Sign);
-        } catch (e) {
-          console.log("error", e);
-          return { status: "error", message: "something went wrong." };
-        }
-      }
-      //change image width and height to 300/120 in png base64
-      const imagebase64 = await changeImageWH(base64Sign);
-      //remove suffiix of base64 (without type)
-      suffixbase64 = imagebase64 && imagebase64.split(",").pop();
-    }
-
     const params = {
-      pdfFile: base64Url,
+      campos: await camposPreenchidos(widgets),
       docId: documentId,
-      userId: signerObjectId,
-      isCustomCompletionMail: isCustomCompletionMail,
-      signature: suffixbase64, //qes: will be empty string for QES
-      activity: activity || "Signed"
+      userId: signerObjectId
     };
     const resSignPdf = await Parse.Cloud.run("signPdf", params);
     if (resSignPdf) {
@@ -1528,41 +1502,6 @@ export const addInitialData = (signerPos, setXyPosition, value, userId) => {
   });
 };
 
-//function for embed document id
-export const embedDocId = async (pdfOriginalWH, pdfDoc, documentId) => {
-  const appName = "Tres1 Assina";
-  // `fontBytes` is used to embed custom font in pdf
-  const pdfFontUrl = getRuntimePdfFontUrl();
-  if (!pdfFontUrl) throw new Error("A PDF font URL is required.");
-  const fontBytes = await fileasbytes(pdfFontUrl);
-  pdfDoc.registerFontkit(fontkit);
-  const font = await pdfDoc.embedFont(fontBytes, { subset: true });
-  //pdfOriginalWH contained all pdf's pages width and height
-  for (let i = 0; i < pdfOriginalWH?.length; i++) {
-    const fontSize = 10;
-    const textContent = documentId && `${appName}, documento ${documentId}`;
-    const pages = pdfDoc.getPages();
-    const page = pages[i];
-    const getSize = pdfOriginalWH[i];
-    try {
-      const getObj = compensateRotation(
-        page.getRotation().angle,
-        10,
-        5,
-        1,
-        getSize,
-        fontSize,
-        rgb(0.5, 0.5, 0.5),
-        font,
-        page
-      );
-      page.drawText(textContent, getObj);
-    } catch (err) {
-      console.log("Err in embed docId on page", i + 1, err?.message);
-    }
-  }
-};
-
 // function for convert input text value in image
 export function convertTextToImg(fontStyle, text, color, widgetDims) {
   // read your widget dimensions:
@@ -1982,48 +1921,6 @@ export const compressedFileSize = (file, setImage) => {
   reader.readAsDataURL(file);
 };
 //convert https url to base64
-export const fetchImageBase64 = async (imageUrl) => {
-  try {
-    const response = await fetch(imageUrl);
-    const blob = await response.blob();
-
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(blob);
-      reader.onloadend = () => {
-        const base64data = reader.result;
-        resolve(base64data);
-      };
-      reader.onerror = (error) => {
-        reject(error);
-      };
-    });
-  } catch (error) {
-    throw new Error("Error converting URL to base64:", error);
-  }
-};
-//function for select image and upload image
-export const changeImageWH = async (base64Image) => {
-  const newWidth = 300;
-  const newHeight = 120;
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.src = base64Image;
-    img.onload = async () => {
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = newWidth;
-      canvas.height = newHeight;
-      ctx.drawImage(img, 0, 0, newWidth, newHeight);
-      const resizedBase64 = canvas.toDataURL("image/png", 1.0);
-      resolve(resizedBase64);
-    };
-    img.onerror = (error) => {
-      reject(error);
-    };
-  });
-};
-
 const getWidgetsFontColor = (type) => {
   switch (type) {
     case "red":
@@ -4553,7 +4450,10 @@ export const decryptPdf = async (file, password) => {
   formData.append("file", file);
   formData.append("password", password);
   const config = {
-    headers: { "content-type": "multipart/form-data" },
+    headers: {
+      "content-type": "multipart/form-data",
+      sessiontoken: localStorage.getItem("accesstoken")
+    },
     responseType: "blob"
   };
   const response = await axios.post(url, formData, config);

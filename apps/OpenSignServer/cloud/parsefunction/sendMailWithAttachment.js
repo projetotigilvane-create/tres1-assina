@@ -115,8 +115,8 @@ async function sendMailProvider(params) {
           };
 
           let attachment;
-          const certificatePath = params.certificatePath || `./exports/certificate.pdf`;
-          if (fs.existsSync(certificatePath)) {
+          const certificatePath = params.certificatePath;
+          if (certificatePath && fs.existsSync(certificatePath)) {
             try {
               //  `certificateBuffer` used to create buffer from pdf file
               const certificateBuffer = fs.readFileSync(certificatePath);
@@ -160,7 +160,7 @@ async function sendMailProvider(params) {
                 await updateMailCount(extUserId);
               }
 
-              cleanupPaths.forEach(file => safeUnlink(file.path, file.label));
+              cleanupPaths.forEach(file => file.path && safeUnlink(file.path, file.label));
               return { status: 'success' };
             }
           } else {
@@ -171,11 +171,11 @@ async function sendMailProvider(params) {
                 if (extUserId) {
                   await updateMailCount(extUserId);
                 }
-                cleanupPaths.forEach(file => safeUnlink(file.path, file.label));
+                cleanupPaths.forEach(file => file.path && safeUnlink(file.path, file.label));
                 return { status: 'success' };
               }
             } else {
-              cleanupPaths.forEach(file => safeUnlink(file.path, file.label));
+              cleanupPaths.forEach(file => file.path && safeUnlink(file.path, file.label));
               return { status: 'error' };
             }
           }

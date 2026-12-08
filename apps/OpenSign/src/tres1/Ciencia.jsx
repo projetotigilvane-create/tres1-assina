@@ -75,7 +75,7 @@ export default function Ciencia({ docId, aoAceitar }) {
                   className="t1-codigo"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={4}
+                  maxLength={6}
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
                   autoFocus

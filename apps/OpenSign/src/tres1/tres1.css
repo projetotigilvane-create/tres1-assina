@@ -12,7 +12,7 @@
 .t1-canal { display: flex; gap: 1.5rem; border: 0; padding: 0; }
 .t1-canal legend { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.4rem; }
 .t1-canal label { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
-.t1-cadastro .t1-codigo, .t1-pagina .t1-codigo { max-width: 11rem; font-size: 1.8rem; letter-spacing: 0.4em; }
+.t1-cadastro .t1-codigo, .t1-pagina .t1-codigo { max-width: 13rem; font-size: 1.8rem; letter-spacing: 0.25em; }
 .t1-botao { min-height: 2.9rem; padding: 0.6rem 1.8rem; border-radius: 2rem; background: #f56806; color: #1d120a; font-weight: 700; justify-self: start; }
 .t1-botao:hover { background: #ff8a3a; }
 .t1-botao:disabled { opacity: 0.6; }

@@ -2,7 +2,6 @@ import axios from 'axios';
 import { cloudServerUrl, generateId, serverAppId } from '../../../Utils.js';
 import { resolveBrandContext } from '../../../utils/brandContext.js';
 import { deleteContactsInBatch, deleteDataFiles, deleteInBatches } from './deleteFileUrl.js';
-import { MAX_ATTEMPTS } from './deleteUtils.js';
 const serverUrl = cloudServerUrl;
 const appId = serverAppId;
 
@@ -245,103 +244,6 @@ export async function deleteUser(userId, adminId, adminTenantId, isOrgAdmin, org
   }
 }
 
-// 2. Handle Password Verification and Deletion
-export const deleteUserPost = async (req, res) => {
-  const { userId } = req.params;
-  const { otp } = req.body;
-  let userDetails = {
-    UserRole: 'not found',
-    Name: 'not found',
-    Email: 'not found',
-    UserId: userId || 'not found',
-    objectId: 'not found',
-    TenantId: 'not found',
-  };
-  if (!userId) return res.status(404).send('Missing userId parameter.');
-
-  try {
-    // 1. Get the user
-    const userQuery = new Parse.Query(Parse.User);
-    userQuery.equalTo('objectId', userId);
-    const user = await userQuery.first({ useMasterKey: true });
-    if (!user) {
-      const errorMessage = 'User not found.';
-      return res.send(errorMessage);
-    }
-    const extUserQuery = new Parse.Query('contracts_Users');
-    extUserQuery.equalTo('UserId', { __type: 'Pointer', className: '_User', objectId: userId });
-
-    const extUser = await extUserQuery.first({ useMasterKey: true });
-    if (!extUser) {
-      const errorMessage = 'User not found.';
-      return res.send(errorMessage);
-    }
-
-    if (extUser?.get('UserRole') !== 'contracts_Admin') {
-      const errorMessage =
-        'This action is not permitted. Kindly contact your administrator to request account deletion.';
-      return res.send(errorMessage);
-    }
-
-    const extUsers = new Parse.Query('contracts_Users');
-    extUsers.equalTo('TenantId', extUser?.get('TenantId'));
-    extUsers.notEqualTo('UserRole', 'contracts_Admin');
-    const isTeamUsers = await extUsers.first({ useMasterKey: true });
-    if (isTeamUsers) {
-      const errorMessage = `To delete this account, start by removing all team users associated with it. Once all users are removed, you'll be able to permanently delete the account.`;
-      return res.send(errorMessage);
-    }
-
-    // Get stored OTP info
-    const savedOtp = extUser.get('DeleteOTP') || '';
-    const expiry = extUser.get('DeleteOTPExpiry');
-    const tries = Number(extUser.get('DeleteOTPTries') || 0);
-
-    if (tries >= MAX_ATTEMPTS) {
-      return res.status(429).send('Too many invalid attempts. Please resend OTP and try again.');
-    }
-    if (!otp || typeof otp !== 'string') {
-      // Count attempt
-      extUser.set('DeleteOTPTries', tries + 1);
-      await extUser.save(null, { useMasterKey: true });
-      return res.status(400).send('OTP is required.');
-    }
-    if (!savedOtp) {
-      return res.status(400).send('No OTP found. Please request a new OTP.');
-    }
-    if (expiry && Date.now() > expiry.getTime()) {
-      return res.status(400).send('OTP has expired. Please request a new OTP.');
-    }
-    if (otp !== savedOtp) {
-      // Increment tries on mismatch
-      extUser.set('DeleteOTPTries', tries + 1);
-      await extUser.save(null, { useMasterKey: true });
-      return res.status(400).send('Invalid OTP.');
-    }
-
-    // 2. Remove OTP related data
-    try {
-      extUser.unset('DeleteOTP');
-      extUser.unset('DeleteOTPExpiry');
-      extUser.unset('DeleteOTPSentAt');
-      extUser.unset('DeleteOTPTries');
-      await extUser.save(null, { useMasterKey: true });
-    } catch (err) {
-      console.log('err while validating password: ', err?.response?.data || err);
-    }
-
-    const response = await deleteUser(userId);
-    const code = response?.code || 500;
-    const message = response?.message || 'An error occurred while deleting your account.';
-    return res.status(code).send(message);
-  } catch (error) {
-    console.error('Account deletion error:', error);
-    const errorMessage = error?.message || 'An error occurred while deleting your account.';
-    return res.status(500).send(errorMessage);
-  }
-};
-
-// 2. Handle Password Verification and Deletion
 export const deleteUserByAdmin = async (req, res) => {
   const sessiontoken = req.headers.sessiontoken;
   const userId = req.params.userId;

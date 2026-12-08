@@ -67,8 +67,9 @@ export default async function savecontact(request) {
       } catch (err) {
         console.log('err ', err);
         if (err.code === 202) {
-          const params = { email: email };
-          const userRes = await Parse.Cloud.run('getUserId', params);
+          const userRes = await new Parse.Query(Parse.User)
+            .equalTo('email', email)
+            .first({ useMasterKey: true });
           contactQuery.set('CreatedBy', currentUserPtr);
           contactQuery.set('UserId', {
             __type: 'Pointer',

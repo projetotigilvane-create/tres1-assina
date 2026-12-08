@@ -290,8 +290,8 @@ function GuestLogin() {
                     className="t1-codigo"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    pattern="[0-9]{4}"
-                    maxLength={4}
+                    pattern="[0-9]{6}"
+                    maxLength={6}
                     value={OTP}
                     onChange={(e) => setOTP(e.target.value.replace(/\D/g, ""))}
                     disabled={otpLocked}

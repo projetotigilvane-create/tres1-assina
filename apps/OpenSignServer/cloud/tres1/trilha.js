@@ -16,6 +16,7 @@ export const EVENTOS = {
   assinou: 'Documento lido e assinatura confirmada',
   falhou: 'Assinatura não concluída por falha',
   recusou: 'Assinatura recusada',
+  prazo: 'Prazo para assinar alterado por quem enviou',
   concluido: 'Documento concluído',
   copia: 'Documento final enviado por e-mail',
   copiaFalhou: 'Documento final não enviado por e-mail',
@@ -115,8 +116,10 @@ export async function pessoaNoDocumento(request, docId) {
   q.include('Signers', 'ExtUserPtr');
   q.equalTo('objectId', docId);
   q.notEqualTo('IsArchive', true);
+  q.notEqualTo('Type', 'Folder');
   const doc = await q.first({ useMasterKey: true });
-  const contato = doc?.get('Signers')?.find(
+  // Antes do envio o arquivo ainda pode mudar: ninguém aceita nem assina um rascunho.
+  const contato = doc?.get('SignedUrl') && doc.get('Signers')?.find(
     s => s.get('UserId')?.id === user.id && mesmoEmail(user, s.get('Email'))
   );
   const criador = doc?.get('CreatedBy')?.id === user.id;

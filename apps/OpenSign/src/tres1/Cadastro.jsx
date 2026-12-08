@@ -116,7 +116,7 @@ export default function Cadastro() {
           <form onSubmit={fazer(criar)}>
             <h1>Digite o código</h1>
             <p>
-              Enviamos 4 números para{" "}
+              Enviamos 6 números para{" "}
               <b>{canal === "email" ? dados.email : dados.telefone}</b>. Se não
               achar, olhe o spam.
             </p>
@@ -126,8 +126,8 @@ export default function Cadastro() {
                 className="t1-codigo"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="[0-9]{4}"
-                maxLength={4}
+                pattern="[0-9]{6}"
+                maxLength={6}
                 autoFocus
                 required
                 value={codigo}

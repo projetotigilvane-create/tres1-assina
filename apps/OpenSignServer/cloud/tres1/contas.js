@@ -1,6 +1,7 @@
 // Conta = um escritório (partners_Tenant). Guarda plano, bloqueio, teste e cancelamento.
 import { dia, erro, limitar, ponteiro, tabela } from './base.js';
 import { conferirArquivos } from './arquivo.js';
+import { idDoLugar, isParticipantBasic } from '../../utils/workflowUtils.js';
 import { planoDaConta } from './planos.js';
 
 const BLOQUEADA = 'Esta conta está bloqueada. Fale com o suporte.';
@@ -59,6 +60,54 @@ export async function identificarDono({ object, original, user, master }) {
   }
 }
 
+// Pasta só organiza: se aceitasse arquivo ou pessoas, seria um documento sem nenhuma das travas.
+const DE_PASTA = ['Name', 'Type', 'Folder', 'CreatedBy', 'ExtUserPtr', 'IsArchive', 'ACL'];
+export function autorizarPasta({ object, original, master, user }) {
+  if (master) return;
+  if ((original || object).get('CreatedBy')?.id !== user?.id) throw erro('Sem permissão nesta pasta.');
+  const proibido = object.dirtyKeys().some(c => !DE_PASTA.includes(c));
+  if (proibido || (original && object.dirty('CreatedBy'))) throw erro('Uma pasta guarda só o nome.');
+  object.setACL(new Parse.ACL({ [user.id]: { read: true, write: true } }));
+}
+
+// Modelo: só quem criou altera.
+export async function autorizarModelo(request) {
+  const { object, original, master, user } = request;
+  if (master) return;
+  await identificarDono(request);
+  if ((original || object).get('CreatedBy')?.id !== user?.id || (original && object.dirty('CreatedBy'))) {
+    throw erro('Só quem criou altera este modelo.');
+  }
+  object.setACL(new Parse.ACL({ [user.id]: { read: true, write: true } }));
+}
+
+// Números absurdos viram datas impossíveis.
+export function conferirPrazos(object) {
+  for (const c of ['TimeToCompleteDays', 'RemindOnceInEvery']) {
+    const v = object.get(c);
+    if (v && !(Number.isInteger(v) && v > 0 && v <= 3650)) throw erro('Confira o prazo e os lembretes.');
+  }
+  const vezes = (object.get('TimeToCompleteDays') || 15) / (object.get('RemindOnceInEvery') || 5);
+  if (object.get('AutomaticReminders') && vezes > 15) throw erro('São permitidos até 15 lembretes.');
+}
+
+// Cada pessoa do documento precisa ter o seu lugar de assinar, e cada lugar a sua pessoa.
+function conferirPessoas(object) {
+  const pessoas = (object.get('Signers') || []).map(s => s.id || s.objectId);
+  const lugares = (object.get('Placeholders') || []).filter(isParticipantBasic);
+  if (!pessoas.length && !object.get('SentToOthers')) return; // "Assine você mesmo"
+  const donos = lugares.map(idDoLugar).filter(Boolean);
+  const assina = l => l.placeHolder?.some(p => p.pos?.some(c => !c.type || c.type === 'signature'));
+  const certo =
+    lugares.length > 0 &&
+    new Set(pessoas).size === pessoas.length &&
+    new Set(donos).size === donos.length &&
+    pessoas.length === donos.length &&
+    pessoas.every(id => donos.includes(id)) &&
+    lugares.every(l => assina(l) && (idDoLugar(l) || l.email));
+  if (!certo) throw erro('Marque um lugar de assinatura para cada pessoa.');
+}
+
 export async function autorizarDocumento(request) {
   const { object, original, master, user } = request;
   if (!master) {
@@ -68,10 +117,17 @@ export async function autorizarDocumento(request) {
     if (original && original.get('CreatedBy')?.id !== user?.id) {
       throw erro('Só quem enviou altera este documento.');
     }
-    const fixos = ['AuditTrail', 'IsCompleted', 'DocumentHash', 'CertificateUrl'];
+    const fixos = [
+      'AuditTrail', 'IsCompleted', 'DocumentHash', 'CertificateUrl',
+      'IsDeclined', 'DeclineBy', 'DeclineReason',
+    ];
     if (original) fixos.push('CreatedBy');
     if (original?.get('SignedUrl')) {
       fixos.push('URL', 'SignedUrl', 'Placeholders', 'Signers', 'DocSentAt', 'ExtUserPtr', 'SenderName', 'SenderMail');
+      fixos.push('SendinOrder', 'SendInOrderStrict', 'SentToOthers');
+      if (object.dirty('ExpiryDate') && !(object.get('ExpiryDate') > new Date())) {
+        throw erro('Escolha um prazo que ainda não passou.');
+      }
       if (original.get('AuditTrail')?.length) fixos.push('Name', 'Note');
     }
     if (fixos.some(c => (original ? object.dirty(c) : object.get(c) !== undefined))) {
@@ -82,6 +138,7 @@ export async function autorizarDocumento(request) {
   const criador = object.get('CreatedBy')?.id;
   if (!original && criador) object.setACL(new Parse.ACL({ [criador]: { read: true, write: true } }));
   const enviando = !original?.get('SignedUrl') && object.get('SignedUrl');
+  if (enviando) conferirPessoas(object);
   if (original && !enviando) return;
   const conta = await contaDoUsuario((original || object).get('CreatedBy')?.id);
   if (!conta) throw erro('Crie uma conta para enviar documentos.');

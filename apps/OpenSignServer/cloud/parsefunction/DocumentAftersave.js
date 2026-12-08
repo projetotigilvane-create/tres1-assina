@@ -1,7 +1,18 @@
 import { lerArquivo } from '../tres1/arquivo.js';
+import { dataHora } from '../tres1/folha.js';
 import { registrar, sha256 } from '../tres1/trilha.js';
 
 async function registrarEnvio({ object, original, user, headers }) {
+  const antes = original?.get('ExpiryDate')?.getTime();
+  if (user && original?.get('SignedUrl') && antes !== object.get('ExpiryDate')?.getTime()) {
+    await registrar(object.id, 'prazo', {
+      request: headers && { headers },
+      userId: user.id,
+      email: user.get('email'),
+      detalhe: `Novo prazo: ${dataHora(object.get('ExpiryDate'))}`,
+    });
+  }
+  if (object.get('IsCompleted')) return; // "Assine você mesmo": já registrado antes de assinar
   if (original?.get('SignedUrl') || !object.get('SignedUrl') || object.get('Type') === 'Folder') return;
   let detalhe = '';
   try {
@@ -135,7 +146,7 @@ async function DocumentAftersave(request) {
     });
 
     updateACL.setACL(newACL);
-    updateACL.save(null, { useMasterKey: true });
+    await updateACL.save(null, { useMasterKey: true });
   }
 
   async function updateSelfDoc(objId) {
@@ -152,7 +163,7 @@ async function DocumentAftersave(request) {
       newACL.setWriteAccess(res?.CreatedBy?.objectId, true);
     }
     updateACL.setACL(newACL);
-    updateACL.save(null, { useMasterKey: true });
+    await updateACL.save(null, { useMasterKey: true });
   }
 }
 

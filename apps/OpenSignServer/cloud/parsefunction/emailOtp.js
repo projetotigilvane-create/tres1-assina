@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { MongoClient } from 'mongodb';
+import { limitar } from '../tres1/base.js';
 
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const LOCKOUT_MS = 10 * 60 * 1000;
@@ -128,7 +129,7 @@ export async function sendEmailOtp(email, deliver) {
 
   let code;
   do {
-    code = randomInt(1000, 10000);
+    code = randomInt(100000, 1000000);
   } while (code === challenge?.code);
 
   await deliver(code);
@@ -147,6 +148,7 @@ export async function checkEmailOtp(email, otp) {
   const collection = getCollection();
   const key = email.toLowerCase();
   const otpText = String(otp ?? '');
+  await limitar(`codigo-tentar:${key}`, 60, 86400, 'Muitas tentativas hoje. Tente de novo amanhã.');
   for (;;) {
     const challenge = await getChallenge(collection, key, email);
     const now = Date.now();
@@ -154,7 +156,7 @@ export async function checkEmailOtp(email, otp) {
     if (!challenge) return 'missing';
 
     const matches =
-      challenge.email === email && /^\d{4}$/.test(otpText) && Number(otpText) === challenge.code;
+      challenge.email === email && /^\d{6}$/.test(otpText) && Number(otpText) === challenge.code;
     const expiresAt = challenge.expiresAt;
     const isExpired = !(expiresAt instanceof Date) || !(expiresAt.getTime() > now);
     if (matches && isExpired) {
