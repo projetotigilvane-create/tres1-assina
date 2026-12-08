@@ -20,6 +20,15 @@ export const subSetting = [
   ...userssetting
 ];
 
+export const menuDono = {
+  icon: "fa-light fa-chart-line",
+  title: "Administration",
+  target: "_self",
+  pageType: "",
+  description: "",
+  objectId: "administracao"
+};
+
 const sidebarList = [
   {
     icon: "fa-light fa-tachometer-alt",
@@ -178,6 +187,14 @@ const sidebarList = [
         objectId: "webhook"
       }
     ]
+  },
+  {
+    icon: "fa-light fa-wallet",
+    title: "My plan",
+    target: "_self",
+    pageType: "",
+    description: "",
+    objectId: "meu-plano"
   }
 ];
 export default sidebarList;

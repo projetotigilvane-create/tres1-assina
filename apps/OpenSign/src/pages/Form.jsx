@@ -53,7 +53,7 @@ function Form() {
 
 const Forms = (props) => {
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const { t } = useTranslation();
   const abortController = new AbortController();
   const inputFileRef = useRef(null);
@@ -527,8 +527,8 @@ const Forms = (props) => {
             Description: "",
             Note:
               props.title === "Sign Yourself"
-                ? "Note to myself"
-                : "Please review and sign this document",
+                ? "Documento assinado por mim"
+                : "Por favor, leia e assine este documento",
             TimeToCompleteDays: 15,
             SendinOrder: sendinorder,
             IsSendMail: false,
@@ -627,8 +627,8 @@ const Forms = (props) => {
       Description: "",
       Note:
         props.title === "Sign Yourself"
-          ? "Note to myself"
-          : "Please review and sign this document",
+          ? "Documento assinado por mim"
+          : "Por favor, leia e assine este documento",
       TimeToCompleteDays: 15,
       SendinOrder: sendinorder,
       password: "",

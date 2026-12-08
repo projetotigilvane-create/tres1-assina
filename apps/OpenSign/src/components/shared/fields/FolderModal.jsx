@@ -8,8 +8,8 @@ import { useTranslation } from "react-i18next";
 const FolderModal = (props) => {
   const { t } = useTranslation();
   const appName =
-    "OpenSign™";
-  const drivename = appName === "OpenSign™" ? "OpenSign™" : "";
+    "Tres1 Assina";
+  const drivename = appName === "Tres1 Assina" ? "Tres1 Assina" : "";
   const [clickFolder, setClickFolder] = useState("");
   const {
     folderList,

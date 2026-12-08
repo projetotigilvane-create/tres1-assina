@@ -27,7 +27,7 @@ import {
 
 const HomeLayout = () => {
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const isEditorRoute = [
@@ -187,10 +187,6 @@ const HomeLayout = () => {
       localStorage.setItem("Extand_Class", JSON.stringify([extUser]));
       const tourStatus = extUser?.TourStatus || [];
       setTourStatusArr(tourStatus);
-      const loginTour = tourStatus.find((obj) => obj.loginTour)?.loginTour;
-      setIsTour(!loginTour);
-    } else {
-      setIsTour(true);
     }
   }
 

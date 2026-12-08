@@ -1,3 +1,5 @@
+import confirmar from "../tres1/confirmar";
+import Links from "../tres1/Links";
 import { useEffect, useState, useRef } from "react";
 import RenderAllPdfPage from "../components/pdf/RenderAllPdfPage";
 import { useParams, useNavigate, Link } from "react-router";
@@ -531,12 +533,8 @@ const TemplatePlaceholder = () => {
             .getBoundingClientRect();
           const x = offset.x - containerRect.left;
           const y = offset.y - containerRect.top;
-          let getXPosition = signBtnPosition[0]
-            ? x - signBtnPosition[0].xPos
-            : x;
-          let getYPosition = signBtnPosition[0]
-            ? y - signBtnPosition[0].yPos
-            : y;
+          let getXPosition = x - (signBtnPosition[0]?.xPos || 0);
+          let getYPosition = y - (signBtnPosition[0]?.yPos || 0);
           // to avoid negative position values (half portion of widget should not be out of pdf container)
           const calculateWidth =
             getXPosition + widgetWidth - containerRect.width;
@@ -1250,7 +1248,17 @@ const TemplatePlaceholder = () => {
     setIsSelectId(index);
   };
   // `handleDeleteUser` function is used to delete record and placeholder when user click on delete which is place next user name in recipients list
-  const handleDeleteUser = (Id) => {
+  const handleDeleteUser = async (Id) => {
+    const pessoa = signersdata.find((x) => x.Id === Id);
+    if (
+      !(await confirmar({
+        titulo: `Remover ${pessoa?.Name || "esta pessoa"}?`,
+        texto: "Os campos marcados para ela também saem do documento.",
+        sim: "Remover",
+        perigo: true
+      }))
+    )
+      return;
     const updateSigner = signersdata
       .filter((x) => x.Id !== Id)
       .map((x, i) => ({ ...x, blockColor: color[i] }));
@@ -1789,54 +1797,13 @@ const TemplatePlaceholder = () => {
     setTimeout(() => setCopied(false), 1500); // Reset copied state after 1.5 seconds
   };
   //function show signer list and share link to share signUrl
-  const handleShareList = () => {
-    const shareLinkList = [];
-    let signerMail = signersdata;
-    for (let i = 0; i < signerMail.length; i++) {
-      const objectId = signerMail[i].objectId;
-      const hostUrl = window.location.origin;
-      const sendMail = false;
-      //encode this url value `${documentId}/${signerMail[i].Email}/${objectId}` to base64 using `btoa` function
-      const encodeBase64 = btoa(
-        `${documentId}/${signerMail[i].Email}/${objectId}/${sendMail}`
-      );
-      let signPdf = `${hostUrl}/login/${encodeBase64}`;
-      shareLinkList.push({
-        signerEmail: signerMail[i].Email,
-        url: signPdf,
-      });
-    }
-    return shareLinkList.map((data, ind) => {
-      return (
-        <div
-          className="flex flex-row justify-between items-center mb-1"
-          key={ind}
-        >
-          {copied && <Alert type="success">{t("copied")}</Alert>}
-          <span className="w-[220px] md:w-[300px] whitespace-nowrap overflow-hidden text-ellipsis  ">
-            {data.signerEmail}
-          </span>
-          <div className="flex flex-row items-center gap-3 ">
-            <button
-              onClick={() => copytoclipboard(data.url)}
-              type="button"
-              className="flex flex-row items-center op-link op-link-primary"
-            >
-              <i className="fa-light fa-copy" />
-              <span className=" hidden md:block ml-1 ">{t("copy-link")}</span>
-            </button>
-            <ShareButton
-              title={t("sign-url")}
-              text={t("sign-url")}
-              url={data.url}
-            >
-              <i className="fa-light fa-share-from-square op-link op-link-secondary no-underline"></i>
-            </ShareButton>
-          </div>
-        </div>
-      );
-    });
-  };
+  const handleShareList = () => (
+    <Links
+      docId={documentId}
+      documento={pdfDetails?.[0]?.Name || "documento"}
+      pessoas={signersdata}
+    />
+  );
   const handleClosePrefillModal = () => {
     setIsPrefillModal(false);
     setIsCreateDocModal(true);

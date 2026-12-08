@@ -41,13 +41,13 @@ export default async function forwardDoc(request) {
             pdfName: docName,
             url: _docRes?.SignedUrl || '',
             recipient: recipients[i],
-            subject: `${senderName} has signed the doc - ${docName}`,
+            subject: `${senderName} enviou uma cópia de: ${docName}`,
             replyto: replyTo || '',
             from: from,
             html: renderDocumentEmail({
               context: brand,
-              heading: 'Document Copy',
-              contentHtml: `<p style='padding:20px;font-family:system-ui;font-size:14px'>A copy of the document <strong>${escapeHtml(docName)}</strong> is attached to this email. Kindly download the document from the attachment.</p>`,
+              heading: 'Cópia de documento',
+              contentHtml: `<p style='padding:20px;font-family:system-ui;font-size:14px'>A cópia de <strong>${escapeHtml(docName)}</strong> está anexada a este e-mail.</p>`,
               senderEmail: replyTo,
             }),
           };

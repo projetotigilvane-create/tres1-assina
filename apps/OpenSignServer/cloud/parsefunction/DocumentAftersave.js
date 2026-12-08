@@ -1,4 +1,30 @@
+import { lerArquivo } from '../tres1/arquivo.js';
+import { registrar, sha256 } from '../tres1/trilha.js';
+
+async function registrarEnvio({ object, original, user, headers }) {
+  if (original?.get('SignedUrl') || !object.get('SignedUrl') || object.get('Type') === 'Folder') return;
+  let detalhe = '';
+  try {
+    detalhe = `SHA-256 do original: ${sha256(await lerArquivo(object.get('SignedUrl')))}`;
+  } catch (e) {
+    console.error('hash do original:', e.message);
+  }
+  const dono = await object.get('ExtUserPtr')?.fetch({ useMasterKey: true });
+  await registrar(object.id, 'enviado', {
+    request: headers && { headers },
+    userId: user?.id || object.get('CreatedBy')?.id,
+    nome: dono?.get('Name'),
+    email: dono?.get('Email'),
+    detalhe,
+  });
+}
+
 async function DocumentAftersave(request) {
+  try {
+    await registrarEnvio(request);
+  } catch (e) {
+    console.error('registro do envio:', e.message);
+  }
   try {
     if (!request.original) {
       console.log('new entry is insert in contracts_Document ', request?.object?.id);
@@ -104,7 +130,8 @@ async function DocumentAftersave(request) {
     }
     UsersPtr.forEach(x => {
       newACL.setReadAccess(x.objectId, true);
-      newACL.setWriteAccess(x.objectId, true);
+      // Quem assina só lê: a assinatura é gravada pelo servidor.
+      if (x.objectId !== res?.CreatedBy?.objectId) newACL.setWriteAccess(x.objectId, false);
     });
 
     updateACL.setACL(newACL);

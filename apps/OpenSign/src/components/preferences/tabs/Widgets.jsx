@@ -23,14 +23,14 @@ const WidgetsTab = () => {
   const { userInfo } = useSelector((state) => state.user);
   const [selectDate, setSelectDate] = useState({
     date: "",
-    format: "MM/dd/yyyy"
+    format: "dd/MM/yyyy"
   });
   const [dateFormatList, setDateFormatList] = useState([]);
   const [dateWidget, setDateWidget] = useState({
     isSigningDate: false,
     isReadOnly: false,
     date: "",
-    format: "MM/dd/yyyy"
+    format: "dd/MM/yyyy"
   });
 
   useEffect(() => {

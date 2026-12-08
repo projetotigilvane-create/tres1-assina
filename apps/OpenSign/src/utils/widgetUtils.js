@@ -15,20 +15,7 @@ import {
 import { base64StringtoFile, uploadFile } from "./fileUtils";
 import { sanitizeFileName } from "./sanitizeFileName";
 import Parse from "parse";
-export const dateFormat = [
-  "L",
-  "MM-DD-YYYY",
-  "MM.DD.YYYY",
-  "DD/MM/YYYY",
-  "DD-MM-YYYY",
-  "DD.MM.YYYY",
-  "YYYY-MM-DD",
-  "MMM DD, YYYY",
-  "LL",
-  "DD MMM, YYYY",
-  "DD MMMM, YYYY",
-  "DD-MMM-YYYY"
-];
+export const dateFormat = ["DD/MM/YYYY", "DD-MM-YYYY", "DD.MM.YYYY", "YYYY-MM-DD"];
 // `handlesavesign` is used to save signature, initials, stamp as a default
 export const saveToMySign = async (widget) => {
   const base64 = widget?.base64;
@@ -239,7 +226,7 @@ export const addPreferenceOpt = (owner, type, role, isSignyourself) => {
       const isReadOnly = widget?.isReadOnly || false;
       const isPrefill = role && role === "prefill";
       const format =
-        widget?.format || selectFormat(owner?.DateFormat) || "MM/DD/YYYY";
+        widget?.format || selectFormat(owner?.DateFormat) || "DD/MM/YYYY";
       const prefillDate = new Date();
       const response = isPrefill
         ? formatDate({ date: prefillDate, format: format })
@@ -249,7 +236,7 @@ export const addPreferenceOpt = (owner, type, role, isSignyourself) => {
       return {
         response: response,
         ...option,
-        format: widget?.format || "MM/dd/yyyy"
+        format: widget?.format || "dd/MM/yyyy"
       };
     }
     default:
@@ -269,31 +256,31 @@ export function formatDate(dateObj) {
   // month names
   const shortNames = [
     "Jan",
-    "Feb",
+    "Fev",
     "Mar",
-    "Apr",
-    "May",
+    "Abr",
+    "Maio",
     "Jun",
     "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
+    "Ago",
+    "Set",
+    "Out",
     "Nov",
-    "Dec"
+    "Dez"
   ];
   const longNames = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December"
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro"
   ];
   const mmm = shortNames[date.getMonth()];
   const mmmm = longNames[date.getMonth()];

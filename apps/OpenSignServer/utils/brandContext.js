@@ -133,25 +133,25 @@ export function resolveDeploymentBrand(env = process.env) {
       supportEmail: parseEmail(
         configured(
           'APP_SUPPORT_EMAIL',
-          profile?.contacts?.supportEmail ?? (isOpenSign ? 'support@opensignlabs.com' : '')
+          profile?.contacts?.supportEmail ?? ''
         )
       ),
       complaintsEmail: parseEmail(
         configured(
           'APP_COMPLAINTS_EMAIL',
-          profile?.contacts?.complaintsEmail ?? (isOpenSign ? 'complaints@opensignlabs.com' : '')
+          profile?.contacts?.complaintsEmail ?? ''
         )
       ),
       abuseEmail: parseEmail(
         configured(
           'APP_ABUSE_EMAIL',
-          profile?.contacts?.abuseEmail ?? (isOpenSign ? 'abuse@opensignlabs.com' : '')
+          profile?.contacts?.abuseEmail ?? ''
         )
       ),
       billingEmail: parseEmail(
         configured(
           'APP_BILLING_EMAIL',
-          profile?.contacts?.billingEmail ?? (isOpenSign ? 'hello@opensignlabs.com' : '')
+          profile?.contacts?.billingEmail ?? ''
         )
       ),
     }),
@@ -162,14 +162,14 @@ export function resolveDeploymentBrand(env = process.env) {
         configured(
           'APP_TERMS_URL',
           profile?.urls?.terms ??
-            (isOpenSign ? 'https://www.opensignlabs.com/terms-and-conditions' : '')
+            ''
         )
       ),
       privacy: parseHttpUrl(
         configured(
           'APP_PRIVACY_URL',
           profile?.urls?.privacy ??
-            (isOpenSign ? 'https://www.opensignlabs.com/privacy-policy' : '')
+            ''
         )
       ),
     }),
@@ -185,7 +185,7 @@ export function resolveDeploymentBrand(env = process.env) {
           profile?.digitalSignature?.contact ||
             configured(
               'APP_SUPPORT_EMAIL',
-              profile?.contacts?.supportEmail ?? (isOpenSign ? 'hello@opensignlabs.com' : '')
+              profile?.contacts?.supportEmail ?? ''
             )
         )
       ),
@@ -263,9 +263,9 @@ export function renderAutomatedEmailFooter(context, senderEmail = '') {
   const productName = escapeHtml(context?.productName || '');
   const sender = escapeHtml(senderEmail);
   const senderText = sender
-    ? ` For any queries regarding this email, please contact the sender ${sender} directly.`
+    ? ` Dúvidas sobre o documento? Fale com quem enviou: ${sender}.`
     : '';
-  return `<div><p>This is an automated email from ${productName}.${senderText}</p></div>`;
+  return `<div style='padding:0 20px;font:13px/1.5 Arial,sans-serif;color:#4c6186'><p>E-mail automático do ${productName}.${senderText}</p></div>`;
 }
 
 export function renderDocumentEmail({ context, heading, contentHtml, senderEmail = '' }) {
@@ -283,7 +283,7 @@ export function renderComplaintFooter(context, extUserId = '', senderEmail = '')
   const productName = escapeHtml(context?.productName || '');
   const complaintsEmail = parseEmail(context?.contacts?.complaintsEmail);
   if (!complaintsEmail) {
-    return `<p style="font-size: 13px; color:grey; text-align: center;">If you think this email is inappropriate or spam, you may file a complaint with ${productName}.</p>`;
+    return `<p style="font-size: 13px; color:grey; text-align: center;">Não reconhece este e-mail? Ignore a mensagem e não passe códigos a ninguém.</p>`;
   }
 
   const traceUserId = cleanText(extUserId, 'unknown', 80);
@@ -296,7 +296,7 @@ export function renderComplaintFooter(context, extUserId = '', senderEmail = '')
   const body = encodeURIComponent(
     `Hello Support Team,\n\nI'm reporting spam activity coming from a sender using your platform.\n\nThe user ID associated with the emails is: ${traceUserId}. Please investigate this account and take appropriate action.\n\nTrace information:\nDeployment: ${deploymentId}\nTenant ID: ${tenantId}\ncontracts_Users ID: ${traceUserId}\nSending account email: ${sendingAccountEmail}\n\nThank you.`
   );
-  return `<p style="font-size: 13px; color:grey; text-align: center;">If you think this email is inappropriate or spam, you may file a complaint with ${productName} <a href="mailto:${escapeHtml(complaintsEmail)}?subject=${subject}&body=${body}">here</a>.</p>`;
+  return `<p style="font-size: 13px; color:grey; text-align: center;">Não reconhece este e-mail? Avise o ${productName} <a href="mailto:${escapeHtml(complaintsEmail)}?subject=${subject}&body=${body}">aqui</a>.</p>`;
 }
 
 export function buildCanonicalBrandUrl(context, pathname = '') {

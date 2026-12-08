@@ -1,0 +1,27 @@
+# Ambiente de teste neste computador: docker compose -f docker-compose.local.yml up -d
+name: tres1-assina
+services:
+  mongo:
+    image: mongo:8
+    volumes: [dados:/data/db]
+  email:
+    # Guarda uma cópia de tudo em http://127.0.0.1:8025. Só envia de verdade se o LIGAR-EMAIL.cmd
+    # tiver criado o .env.email; endereços @teste.local nunca saem daqui.
+    image: axllent/mailpit
+    env_file: [{ path: .env.email, required: false }]
+    ports: ["127.0.0.1:8025:8025"]
+  server:
+    image: node:22
+    working_dir: /app
+    command: sh -c "[ -d node_modules/express ] || npm ci --no-audit --no-fund; npm start"
+    env_file: .env.local
+    volumes:
+      - ./apps/OpenSignServer:/app
+      - modulos:/app/node_modules
+      - arquivos:/app/files/files
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [mongo, email]
+volumes:
+  dados:
+  modulos:
+  arquivos:

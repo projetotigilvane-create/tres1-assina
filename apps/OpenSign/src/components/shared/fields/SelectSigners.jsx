@@ -137,7 +137,8 @@ const SelectSigners = (props) => {
                 cacheOptions
                 defaultOptions
                 value={selected}
-                loadingMessage={() => t("loading")}
+                placeholder="Escolha um contato ou adicione no +"
+            loadingMessage={() => t("loading")}
                 noOptionsMessage={() => t("contact-not-found")}
                 loadOptions={loadOptions}
                 onChange={handleOptions}

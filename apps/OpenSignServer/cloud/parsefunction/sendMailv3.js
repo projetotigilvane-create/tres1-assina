@@ -1,7 +1,10 @@
+import { autorizarEmail } from '../tres1/contas.js';
+import { prepararConvite, registrarConvite } from '../tres1/convite.js';
+import { usuarioDe } from '../tres1/trilha.js';
 import formData from 'form-data';
 import Mailgun from 'mailgun.js';
 import { smtpenable, smtpsecure, normalizeMailSubject, updateMailCount } from '../../Utils.js';
-import { renderComplaintFooter, resolveBrandContext } from '../../utils/brandContext.js';
+import { renderComplaintFooter, renderDocumentEmail, resolveBrandContext } from '../../utils/brandContext.js';
 import { createTransport } from 'nodemailer';
 async function sendMailProvider(req) {
   const brand = resolveBrandContext({});
@@ -26,6 +29,7 @@ async function sendMailProvider(req) {
       const smtpPass = process.env.SMTP_PASS;
 
       if (smtpUser && smtpPass) {
+        transporterConfig.requireTLS = !smtpsecure;
         transporterConfig.auth = {
           user: process.env.SMTP_USERNAME ? process.env.SMTP_USERNAME : process.env.SMTP_USER_EMAIL,
           pass: smtpPass,
@@ -61,7 +65,7 @@ async function sendMailProvider(req) {
         if (extUserId) {
           await updateMailCount(extUserId);
         }
-        return { status: 'success' };
+        return { status: 'success', id: res.messageId };
       }
     } else {
       if (mailgunApiKey) {
@@ -71,7 +75,7 @@ async function sendMailProvider(req) {
           if (extUserId) {
             await updateMailCount(extUserId);
           }
-          return { status: 'success' };
+          return { status: 'success', id: res.id };
         }
       } else {
         return { status: 'error' };
@@ -90,8 +94,18 @@ async function sendMailProvider(req) {
 }
 
 async function sendmailv3(req) {
-  const nonCustomMail = await sendMailProvider(req);
-  return nonCustomMail;
+  if (!req.master) req.user = await usuarioDe(req);
+  await autorizarEmail(req);
+  const convite = await prepararConvite(req);
+  const html = renderDocumentEmail({
+    context: resolveBrandContext({}),
+    heading: 'Documento para assinar',
+    contentHtml: `<div style='padding:20px;font:16px/1.5 Arial,sans-serif;color:#14346b'>${convite.conteudo}</div>`,
+    senderEmail: convite.replyto,
+  });
+  const r = await sendMailProvider({ params: { ...convite, html } });
+  await registrarConvite(req, convite, { ok: r?.status === 'success', id: r?.id });
+  return { status: r?.status || 'error' };
 }
 
 export default sendmailv3;

@@ -29,7 +29,7 @@ const SignerCell = ({ reportName, item, handleRemovePrefill }) => {
   // `formatStatusRow` is used to format status row
   const formatStatusRow = (item) => {
     const timezone = extClass?.[0]?.Timezone || "";
-    const DateFormat = extClass?.[0]?.DateFormat || "MM/DD/YYYY";
+    const DateFormat = extClass?.[0]?.DateFormat || "DD/MM/YYYY";
     const Is12Hr = extClass?.[0]?.Is12HourTime || false;
     const removePrefill = item?.Placeholders.filter(
       (data) => data?.Role !== "prefill"
@@ -70,11 +70,11 @@ const SignerCell = ({ reportName, item, handleRemovePrefill }) => {
                   x.Activity === "SIGNED"
                     ? "op-border-primary op-text-primary"
                     : x.Activity === "VIEWED"
-                      ? "border-green-400 text-green-400"
+                      ? "border-green-700 text-green-700"
                       : "border-base-content text-base-content"
-                } focus:outline-none border-2 w-[60px] h-[30px] text-[11px] rounded-full`}
+                } focus:outline-none border-2 px-2 h-[30px] text-[12px] rounded-full`}
               >
-                {x?.Activity?.toUpperCase() || "-"}
+                {{ SIGNED: "Assinou", VIEWED: "Abriu", DECLINED: "Recusou" }[x.Activity] || "Enviado"}
               </button>
             )}
             <div className="text-[12px]">{x?.Email || "-"}</div>

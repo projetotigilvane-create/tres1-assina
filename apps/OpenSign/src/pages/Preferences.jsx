@@ -28,7 +28,7 @@ import { useDispatch, useSelector } from "react-redux";
 
 const Preferences = () => {
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const { isLoader, isTopLoader, alertInfo } = useSelector(
@@ -47,7 +47,7 @@ const Preferences = () => {
   const [tab, setTab] = useState([generaltab]);
   const [sendinOrder, setSendinOrder] = useState(true);
   const [isTourEnabled, setIsTourEnabled] = useState(false);
-  const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
+  const [dateFormat, setDateFormat] = useState("DD/MM/YYYY");
   const [is12HourTime, setIs12HourTime] = useState(false);
   const [isLTVEnabled, setIsLTVEnabled] = useState(false);
   const [fileNameFormat, setFileNameFormat] = useState("DOCNAME");
@@ -128,7 +128,7 @@ const Preferences = () => {
         _getUser?.IsTourEnabled !== undefined ? _getUser?.IsTourEnabled : true
       );
       setDateFormat(
-        _getUser?.DateFormat !== undefined ? _getUser?.DateFormat : "MM/DD/YYYY"
+        _getUser?.DateFormat !== undefined ? _getUser?.DateFormat : "DD/MM/YYYY"
       );
       setIs12HourTime(
         _getUser?.Is12HourTime !== undefined ? _getUser?.Is12HourTime : false

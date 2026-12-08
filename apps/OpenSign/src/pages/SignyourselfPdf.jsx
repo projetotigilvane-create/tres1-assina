@@ -1,8 +1,10 @@
+import confirmar from "../tres1/confirmar";
+import Ciencia from "../tres1/Ciencia";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { PDFDocument } from "pdf-lib";
 import "../styles/signature.css";
 import Parse from "parse";
-import Confetti from "react-confetti";
+import Festa from "../tres1/Festa";
 import { saveTourStatus } from "../utils/tourStatus";
 import RenderAllPdfPage from "../components/pdf/RenderAllPdfPage";
 import EmailComponent from "../components/pdf/EmailComponent";
@@ -87,7 +89,7 @@ function SignYourSelf() {
   const { scrollRef } = useScroll();
   const isShowModal = useSelector((state) => state.widget.isShowModal);
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const divRef = useRef(null);
   const nodeRef = useRef(null);
   const pdfRef = useRef();
@@ -107,6 +109,8 @@ function SignYourSelf() {
   const [pdfNewWidth, setPdfNewWidth] = useState();
   const [pdfOriginalWH, setPdfOriginalWH] = useState([]);
   const [successEmail, setSuccessEmail] = useState(false);
+  const ciente = useRef(false);
+  const [pedirCiencia, setPedirCiencia] = useState(false);
   const [isUiLoading, setIsUiLoading] = useState(false);
   const [isLoading, setIsLoading] = useState({
     isLoad: true,
@@ -440,8 +444,8 @@ function SignYourSelf() {
       //`containerRect.top` The distance from the top of the viewport to the top of the element.
       const x = offset.x - containerRect.left;
       const y = offset.y - containerRect.top;
-      let getXPosition = signBtnPosition[0] ? x - signBtnPosition[0].xPos : x;
-      let getYPosition = signBtnPosition[0] ? y - signBtnPosition[0].yPos : y;
+      let getXPosition = x - (signBtnPosition[0]?.xPos || 0);
+      let getYPosition = y - (signBtnPosition[0]?.yPos || 0);
 
       // to avoid negative position values (half portion of widget should not be out of pdf container)
       const calculateWidth = getXPosition + widgetWidth - containerRect.width;
@@ -651,152 +655,134 @@ function SignYourSelf() {
   };
   //function for send placeholder's co-ordinate(x,y) position embed signature url or stamp url
   async function embedWidgetsData() {
-    // Check the latest verification state before signing so verification can
-    // be completed here instead of sending the user to their profile.
-    const currentUser = Parse.User.current();
-    let currentUserData = currentUser
-      ? JSON.parse(JSON.stringify(currentUser))
-      : {};
-    let emailVerified = currentUserData?.emailVerified;
-    const isEnableOTP = pdfDetails?.[0]?.IsEnableOTP || false;
-    if (isEnableOTP) {
-      if (!emailVerified && currentUserData?.objectId) {
-        try {
-          const userQuery = new Parse.Query(Parse.User);
-          const user = await userQuery.get(currentUserData.objectId, {
-            sessionToken:
-              currentUserData.sessionToken ||
-              localStorage.getItem("accesstoken")
-          });
-          if (user) {
-            currentUserData = JSON.parse(JSON.stringify(user));
-            emailVerified = currentUserData?.emailVerified;
-          }
-        } catch (error) {
-          setHandleError(t("something-went-wrong-mssg"));
-          setIsUiLoading(false);
-          return;
-        }
+    // O código enviado na hora de aceitar os termos confirma o e-mail.
+    let showAlert = false,
+      widgetKey,
+      tourPageNumber;
+    try {
+      let isQesDocument = false;
+      let isSignatureExist = xyPosition?.some((p) =>
+        p?.pos?.some((x) => x?.type === "signature")
+      );
+      if (!isSignatureExist) {
+        setIsAlert({
+          header: t("fields-required"),
+          isShow: true,
+          alertMessage: t("signature-widget-alert-1")
+        });
+        return;
       }
-      setIsEmailVerified(emailVerified === true);
-    }
-    if (!isEnableOTP || emailVerified === true) {
-      let showAlert = false,
-        widgetKey,
-        tourPageNumber;
-      try {
-        let isQesDocument = false;
-        let isSignatureExist = xyPosition?.some((p) =>
-          p?.pos?.some((x) => x?.type === "signature")
-        );
-        if (!isSignatureExist) {
-          setIsAlert({
-            header: t("fields-required"),
-            isShow: true,
-            alertMessage: t("signature-widget-alert-1")
-          });
-          return;
-        }
 
-        for (let i = 0; i < xyPosition?.length; i++) {
-          tourPageNumber = xyPosition[i]?.pageNumber;
-          let requiredWidgets = xyPosition[i].pos.filter(
-            (position) => position.type !== "checkbox"
-          );
-          if (requiredWidgets && requiredWidgets?.length > 0) {
-            let checkSigned;
-            for (let i = 0; i < requiredWidgets?.length; i++) {
-              checkSigned = requiredWidgets[i]?.options?.response;
-              if (isEmptyValue(checkSigned)) {
-                const checkSignUrl = requiredWidgets[i]?.SignUrl;
-                let checkDefaultSigned =
-                  requiredWidgets[i]?.options?.defaultValue;
-                if (
-                  !checkSignUrl &&
-                  isEmptyValue(checkDefaultSigned) &&
-                  !showAlert
-                ) {
-                  showAlert = true;
-                  widgetKey = requiredWidgets[i]?.key;
-                }
+      for (let i = 0; i < xyPosition?.length; i++) {
+        tourPageNumber = xyPosition[i]?.pageNumber;
+        let requiredWidgets = xyPosition[i].pos.filter(
+          (position) => position.type !== "checkbox"
+        );
+        if (requiredWidgets && requiredWidgets?.length > 0) {
+          let checkSigned;
+          for (let i = 0; i < requiredWidgets?.length; i++) {
+            checkSigned = requiredWidgets[i]?.options?.response;
+            if (isEmptyValue(checkSigned)) {
+              const checkSignUrl = requiredWidgets[i]?.SignUrl;
+              let checkDefaultSigned =
+                requiredWidgets[i]?.options?.defaultValue;
+              if (
+                !checkSignUrl &&
+                isEmptyValue(checkDefaultSigned) &&
+                !showAlert
+              ) {
+                showAlert = true;
+                widgetKey = requiredWidgets[i]?.key;
               }
             }
-          }
-          if (showAlert) {
-            break;
           }
         }
         if (showAlert) {
-          setUnSignedWidgetId(widgetKey);
-          setPageNumber(tourPageNumber);
-          setWidgetsTour(true);
+          break;
+        }
+      }
+      if (showAlert) {
+        setUnSignedWidgetId(widgetKey);
+        setPageNumber(tourPageNumber);
+        setWidgetsTour(true);
+        return;
+      } else {
+        if (!ciente.current) {
+          if (
+            await confirmar({
+              titulo: "Tem certeza que deseja assinar?",
+              texto: `Você vai assinar "${pdfDetails?.[0]?.Name}". Depois de confirmar, a assinatura não pode ser desfeita.`,
+              sim: "Sim, assinar",
+              nao: "Revisar"
+            })
+          )
+            setPedirCiencia(true);
           return;
-        } else {
-          setIsUiLoading(true);
-          // Load a PDFDocument from the existing PDF bytes
-          try {
-            const pdfDoc = await PDFDocument.load(pdfArrayBuffer);
-            const isSignYourSelfFlow = true;
-            const extUserPtr = pdfDetails[0].ExtUserPtr;
-            const HeaderDocId = extUserPtr?.HeaderDocId;
-            //embed document's object id to all pages in pdf document
-            if (!HeaderDocId) {
-              //pdfOriginalWH contained all pdf's pages width,height & pagenumber in array format
-              await embedDocId(pdfOriginalWH, pdfDoc, documentId);
-            }
-            //embed all widgets in document
-            const pdfBytes = await embedWidgetsToDoc(
-              xyPosition,
-              pdfDoc,
-              isSignYourSelfFlow,
-              scale
-            );
-            //function for call to embed signature in pdf and get digital signature pdf
-            if (!pdfBytes?.error) {
-              await signPdfFun(pdfBytes, documentId);
-            } else {
-              setIsUiLoading(false);
-              setIsAlert({
-                header: t("error"),
-                isShow: true,
-                alertMessage: t("pdf-uncompatible", { appName: appName })
-              });
-            }
-          } catch (err) {
+        }
+        setIsUiLoading(true);
+        // Load a PDFDocument from the existing PDF bytes
+        try {
+          const pdfDoc = await PDFDocument.load(pdfArrayBuffer);
+          const isSignYourSelfFlow = true;
+          const extUserPtr = pdfDetails[0].ExtUserPtr;
+          const HeaderDocId = extUserPtr?.HeaderDocId;
+          //embed document's object id to all pages in pdf document
+          if (!HeaderDocId) {
+            //pdfOriginalWH contained all pdf's pages width,height & pagenumber in array format
+            await embedDocId(pdfOriginalWH, pdfDoc, documentId);
+          }
+          //embed all widgets in document
+          const pdfBytes = await embedWidgetsToDoc(
+            xyPosition,
+            pdfDoc,
+            isSignYourSelfFlow,
+            scale
+          );
+          //function for call to embed signature in pdf and get digital signature pdf
+          if (!pdfBytes?.error) {
+            await signPdfFun(pdfBytes, documentId);
+          } else {
             setIsUiLoading(false);
-            if (err && err.message.includes("is encrypted.")) {
+            setIsAlert({
+              header: t("error"),
+              isShow: true,
+              alertMessage: t("pdf-uncompatible", { appName: appName })
+            });
+          }
+        } catch (err) {
+          setIsUiLoading(false);
+          if (err && err.message.includes("is encrypted.")) {
+            setIsAlert({
+              header: t("error"),
+              isShow: true,
+              alertMessage: t("encrypted-pdf-alert")
+            });
+          } else {
+            console.log("err in signing", err.message);
+            if (err?.message?.includes("password")) {
               setIsAlert({
                 header: t("error"),
                 isShow: true,
-                alertMessage: t("encrypted-pdf-alert")
+                alertMessage: t("encrypted-pdf-alert-1")
               });
             } else {
-              console.log("err in signing", err.message);
-              if (err?.message?.includes("password")) {
-                setIsAlert({
-                  header: t("error"),
-                  isShow: true,
-                  alertMessage: t("encrypted-pdf-alert-1")
-                });
-              } else {
-                setIsAlert({
-                  header: t("error"),
-                  isShow: true,
-                  alertMessage: t("something-went-wrong-mssg")
-                });
-              }
+              setIsAlert({
+                header: t("error"),
+                isShow: true,
+                alertMessage: t("something-went-wrong-mssg")
+              });
             }
           }
         }
-      } catch (err) {
-        console.log("err in embedselfsign ", err);
-        setIsUiLoading(false);
-        setIsAlert({
-          header: t("error"),
-          isShow: true,
-          alertMessage: t("something-went-wrong-mssg")
-        });
       }
+    } catch (err) {
+      console.log("err in embedselfsign ", err);
+      setIsUiLoading(false);
+      setIsAlert({
+        header: t("error"),
+        isShow: true,
+        alertMessage: t("something-went-wrong-mssg")
+      });
     }
   }
   //function for get digital signature
@@ -1356,16 +1342,17 @@ function SignYourSelf() {
         <HandleError handleError={handleError} />
       ) : (
         <div>
-          {isCelebration && (
-            <div className="relative z-[1000]">
-              <Confetti
-                width={window.innerWidth}
-                height={window.innerHeight}
-                recycle={false} // Prevents confetti from repeating
-                gravity={0.1} // Adjust the gravity to control the speed
-              />
-            </div>
+          {pedirCiencia && (
+            <Ciencia
+              docId={documentId}
+              aoAceitar={() => {
+                ciente.current = true;
+                setPedirCiencia(false);
+                embedWidgetsData();
+              }}
+            />
           )}
+          {isCelebration && <Festa />}
           <div className="os-editor-artboard relative op-card overflow-hidden flex flex-col md:flex-row justify-between bg-base-300">
             {isUiLoading && (
               <div className="absolute h-full w-full z-[999] flex flex-col justify-center items-center bg-[#e6f2f2]/80">

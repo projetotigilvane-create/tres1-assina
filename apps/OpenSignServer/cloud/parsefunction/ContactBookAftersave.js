@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 async function ContactbookAftersave(request) {
   /* In beforesave or aftersave if you want to check if an object is being inserted or updated 
     you can check as follows */
@@ -30,11 +31,11 @@ async function ContactbookAftersave(request) {
         _user.set('name', Name);
         _user.set('username', Email);
         _user.set('email', Email);
-        _user.set('password', Email);
+        _user.set('password', randomUUID());
         if (Email) {
           _user.set('phone', Phone);
         }
-        const user = await _user.save();
+        const user = await _user.save(null, { useMasterKey: true });
         if (user) {
           object.set('UserId', user);
           const acl = object.getACL() || new Parse.ACL();

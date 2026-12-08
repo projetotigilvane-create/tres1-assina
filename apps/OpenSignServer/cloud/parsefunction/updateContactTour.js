@@ -22,7 +22,7 @@ export default async function updateContactTour(request) {
       }
       contactRes.set('TourStatus', updatedTourStatus);
       const updateRes = await contactRes.save(null, { useMasterKey: true });
-      return updateRes;
+      return { objectId: updateRes.id };
     } else {
       throw new Parse.Error(Parse.Error.OBJECT_NOT_FOUND, 'contact not found.');
     }

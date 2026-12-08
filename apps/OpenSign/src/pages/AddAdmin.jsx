@@ -16,7 +16,7 @@ import { emailRegex } from "../constant/const";
 
 const AddAdmin = () => {
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -33,6 +33,8 @@ const AddAdmin = () => {
   const [isAuthorize, setIsAuthorize] = useState(false);
   const [isSubscribeNews, setIsSubscribeNews] = useState(false);
   const [errMsg, setErrMsg] = useState("");
+  const [pediuCodigo, setPediuCodigo] = useState(false);
+  const [codigo, setCodigo] = useState("");
   const [state, setState] = useState({
     loading: false,
     alertType: "success",
@@ -101,6 +103,25 @@ const AddAdmin = () => {
       const setupEmail = email.toLowerCase().replace(/\s/g, "");
       const userDetails = { name, email: setupEmail, phone, company, jobTitle };
       localStorage.setItem("userDetails", JSON.stringify(userDetails));
+
+      // Na internet, o dono confirma o e-mail antes de a conta existir.
+      if (!pediuCodigo) {
+        const r = await Parse.Cloud.run("donocodigo", { email: setupEmail });
+        if (r.enviado) {
+          setPediuCodigo(true);
+          return;
+        }
+      } else {
+        const r = await Parse.Cloud.run("addadmin", {
+          userDetails: { ...userDetails, password, timezone: usertimezone },
+          codigo
+        });
+        if (!r?.sessionToken) {
+          throw new Error(r?.message || t("something-went-wrong-mssg"));
+        }
+        await handleNavigation(r.sessionToken);
+        return;
+      }
 
       const user = new Parse.User();
       user.set("name", name);
@@ -465,6 +486,36 @@ const AddAdmin = () => {
                       </label>
                     </div>
                   </div>
+                  {pediuCodigo && (
+                    <div className="mx-4 mb-3 text-sm">
+                      <label htmlFor="codigo-dono">
+                        Digite o código que enviamos para {email}
+                      </label>
+                      <input
+                        id="codigo-dono"
+                        className="op-input op-input-bordered w-full mt-1"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={4}
+                        autoFocus
+                        required
+                        value={codigo}
+                        onChange={(e) =>
+                          setCodigo(e.target.value.replace(/[^0-9]/g, ""))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="underline mt-2"
+                        onClick={() => {
+                          setCodigo("");
+                          setPediuCodigo(false);
+                        }}
+                      >
+                        Corrigir o e-mail ou pedir outro código
+                      </button>
+                    </div>
+                  )}
                   <div className="mx-4 text-center text-xs font-bold mb-3">
                     <button
                       type="submit"

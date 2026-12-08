@@ -3,6 +3,7 @@ import { getSignedUrl as presign } from '@aws-sdk/s3-request-presigner';
 import { useLocal } from '../../Utils.js';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import { exigirArquivo } from '../tres1/arquivo.js';
 import { isAuthenticated } from '../../utils/AuthUtils.js';
 dotenv.config({ quiet: true });
 
@@ -68,8 +69,20 @@ export async function getSignedUrl(request) {
     const templateId = request.params.templateId || '';
     const url = request.params.url;
 
+    if (!request.user) {
+      throw new Parse.Error(Parse.Error.INVALID_SESSION_TOKEN, 'User is not authenticated.');
+    }
     if (docId || templateId) {
       try {
+        const alvo = new Parse.Query(docId ? 'contracts_Document' : 'contracts_Template');
+        const dono = await alvo.get(docId || templateId, { useMasterKey: true });
+        if (
+          !dono.getACL()?.getReadAccess(request.user.id) &&
+          dono.get('CreatedBy')?.id !== request.user.id
+        ) {
+          throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Sem permissão neste documento.');
+        }
+        await exigirArquivo(request, url, dono);
         if (url?.includes('/files/')) {
           return presignedlocalUrl(url);
         } else if (useLocal !== 'true') {
@@ -106,6 +119,7 @@ export async function getSignedUrl(request) {
       if (!isAuth) {
         throw new Parse.Error(Parse.Error.INVALID_SESSION_TOKEN, 'User is not authenticated.');
       } else {
+        await exigirArquivo(request, url);
         if (url?.includes('/files/')) {
           return presignedlocalUrl(url);
         } else if (useLocal !== 'true') {

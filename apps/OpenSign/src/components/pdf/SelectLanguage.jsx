@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 function SelectLanguage(props) {
   const { i18n } = useTranslation();
   const languages = [
+    { value: "pt", text: "Português" }, //portuguese
     { value: "en", text: "English" }, //english
     { value: "es", text: "Española" }, //spanish
     { value: "fr", text: "Français" }, //french
@@ -13,7 +14,7 @@ function SelectLanguage(props) {
     { value: "hi", text: "हिन्दी" }, //hindi
     { value: "kr", text: "한국어" } //korean
   ];
-  const defaultLanguage = i18next.language || "en";
+  const defaultLanguage = i18next.language || "pt";
   const [lang, setLang] = useState(defaultLanguage);
   // This function put query that helps to change the language
   const handleChangeLang = (e) => {

@@ -737,7 +737,7 @@ function Placeholder(props) {
     setIsToday(isTodayDate);
     setSelectDate({
       date: isTodayDate ? "" : props.pos?.options?.response || "",
-      format: props.pos?.options?.validation?.format || "MM/dd/yyyy"
+      format: props.pos?.options?.validation?.format || "dd/MM/yyyy"
     });
   };
 
@@ -1173,7 +1173,7 @@ function Placeholder(props) {
                           ? selectDate?.format
                           : props.pos?.options?.validation?.format
                             ? props.pos?.options?.validation?.format
-                            : "MM/dd/yyyy"
+                            : "dd/MM/yyyy"
                       }
                       portalId="root-portal"
                     />

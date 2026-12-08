@@ -80,21 +80,21 @@ module.exports = {
     themes: [
       {
         opensigndark: {
-          primary: "#2F6FDE",
-          "primary-content": "#F7F9FC",
+          primary: "#F56806",
+          "primary-content": "#231F1E",
 
-          secondary: "#16275C",
+          secondary: "#2F66B5",
           "secondary-content": "#F7F9FC",
 
-          accent: "#E0A030",
-          "accent-content": "#16275C",
+          accent: "#FF9A52",
+          "accent-content": "#2B2726",
 
-          neutral: "#142942",
+          neutral: "#14346B",
           "neutral-content": "#f1f5fa",
 
-          "base-100": "#16263b",
-          "base-200": "#0b2347",
-          "base-300": "#294764",
+          "base-100": "#122a52",
+          "base-200": "#0c1d3a",
+          "base-300": "#2a4778",
           "base-content": "#f1f5fa",
 
           info: "#2b6099",
@@ -108,38 +108,38 @@ module.exports = {
 
           // Custom CSS variables for icon and button states
           "--icon-color": "#f1f5fa",
-          "--icon-color-muted": "#b3c1d2",
-          "--icon-color-disabled": "#788da7",
-          "--btn-disabled-bg": "#294764",
-          "--btn-disabled-color": "#b3c1d2",
-          "--btn-disabled-border": "#456483",
+          "--icon-color-muted": "#cfc4c2",
+          "--icon-color-disabled": "#9c908e",
+          "--btn-disabled-bg": "#2a4778",
+          "--btn-disabled-color": "#cfc4c2",
+          "--btn-disabled-border": "#6b605e",
 
           // Optional polish
           "--navbar-padding": "0.8rem",
-          "--border-color": "#456483",
-          "--tooltip-color": "#06162f"
+          "--border-color": "#6b605e",
+          "--tooltip-color": "#0c1d3a"
         }
       },
       {
         opensigncss: {
-          primary: "#2F6FDE",
-          "primary-content": "#f7f9fc",
-          secondary: "#16275C",
+          primary: "#F56806",
+          "primary-content": "#231F1E",
+          secondary: "#2F66B5",
           "secondary-content": "#f7f9fc",
-          accent: "#E0A030",
-          "accent-content": "#16275C",
-          neutral: "#142942",
+          accent: "#FF9A52",
+          "accent-content": "#2B2726",
+          neutral: "#14346B",
           "neutral-content": "#f7f9fc",
-          "base-100": "#f7f9fc",
-          "base-200": "#edf2f8",
-          "base-300": "#d8e2ee",
-          "base-content": "#142942",
+          "base-100": "#ffffff",
+          "base-200": "#eef6ff",
+          "base-300": "#dbe8f8",
+          "base-content": "#14305C",
           info: "#2b6099",
           "info-content": "#f7f9fc",
           success: "#4a8fca",
           "success-content": "#f7f9fc",
           warning: "#e2657b",
-          "warning-content": "#142942",
+          "warning-content": "#231F1E",
           error: "#d62f4f",
           "error-content": "#f7f9fc",
           "--rounded-btn": "0.7rem",

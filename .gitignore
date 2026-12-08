@@ -25,3 +25,9 @@ yarn-error.log*
 apps/OpenSign/public/mfbuild/*
 microfrontends/SignDocuments/build/*
 apps/OpenSignServer/files/files/*
+# senhas de produção
+.env.prod
+.env.email
+apps/OpenSignServer/exports/*
+!apps/OpenSignServer/exports/.gitkeep
+.env.nuvem

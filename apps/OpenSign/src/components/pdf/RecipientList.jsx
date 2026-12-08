@@ -120,7 +120,7 @@ const RecipientList = (props) => {
               props.uniqueId === obj.Id
                 ? "op-bg-primary text-white"
                 : "transparent text-base-content"
-            } cursor-pointer w-full px-2 py-1 m-1 mb-2 border-[1px] gap-1 rounded-xl flex justify-center items-center op-border-primary text-[12px] font-bold whitespace-nowrap text-ellipsis`}
+            } cursor-pointer w-full px-2 py-1 mt-1 mb-2 border-[1px] gap-1 rounded-xl flex justify-center items-center op-border-primary text-[12px] font-bold whitespace-nowrap text-ellipsis`}
             onClick={(e) => handleSelectRecipient(e, ind, obj, true)}
             onKeyDown={(e) => handleRecipientKeyDown(e, ind, obj, true)}
           >

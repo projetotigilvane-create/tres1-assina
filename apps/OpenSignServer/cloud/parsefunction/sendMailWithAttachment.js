@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { interno } from '../tres1/arquivo.js';
 import fs from 'node:fs';
 import https from 'https';
 import formData from 'form-data';
@@ -39,6 +41,7 @@ async function sendMailProvider(params) {
       const smtpPass = process.env.SMTP_PASS;
 
       if (smtpUser && smtpPass) {
+        transporterConfig.requireTLS = !smtpsecure;
         transporterConfig.auth = {
           user: process.env.SMTP_USERNAME ? process.env.SMTP_USERNAME : process.env.SMTP_USER_EMAIL,
           pass: smtpPass,
@@ -53,13 +56,13 @@ async function sendMailProvider(params) {
       }
     }
     if (params.url) {
-      const randomNumber = Math.floor(Math.random() * 5000);
-      const testPdf = `test_${randomNumber}.pdf`;
+      const testPdf = `./exports/anexo_${randomUUID()}.pdf`;
       try {
         let Pdf = fs.createWriteStream(testPdf);
         const writeToLocalDisk = () => {
           return new Promise((resolve, reject) => {
             const isSecure =
+              interno(params.url) === params.url &&
               new URL(params.url)?.protocol === 'https:' &&
               new URL(params.url)?.hostname !== 'localhost';
             if (isSecure) {
@@ -75,10 +78,7 @@ async function sendMailProvider(params) {
             } else {
               const httpsAgent = new https.Agent({ rejectUnauthorized: false }); // Disable SSL validation
               const localUrl = params.url;
-              const newlocalUrl = localUrl.replace(
-                'https://localhost:3001/api',
-                'http://localhost:8080'
-              );
+              const newlocalUrl = interno(localUrl);
               axios
                 .get(newlocalUrl, { responseType: 'stream', httpsAgent: httpsAgent })
                 .then(response => {
@@ -121,7 +121,7 @@ async function sendMailProvider(params) {
               //  `certificateBuffer` used to create buffer from pdf file
               const certificateBuffer = fs.readFileSync(certificatePath);
               const certificate = {
-                filename: 'certificate.pdf',
+                filename: 'folha-de-provas.pdf',
                 content: smtpenable ? certificateBuffer : undefined, //fs.readFileSync('./exports/exported_file_1223.pdf'),
                 data: smtpenable ? undefined : certificateBuffer,
               };

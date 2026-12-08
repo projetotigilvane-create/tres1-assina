@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import dp from "../assets/images/dp.png";
 import FullScreenButton from "./FullScreenButton";
 import ThemeToggle from "./ThemeToggle";
+import Relogio from "../tres1/Relogio";
 import { useNavigate } from "react-router";
 import Parse from "parse";
 import { useWindowSize } from "../hook/useWindowSize";
 import {
   getAppLogo,
-  openInNewTab,
   saveLanguageInLocal
 } from "../constant/Utils";
 import { useTranslation } from "react-i18next";
@@ -166,6 +166,7 @@ const Header = ({ isConsole, setIsLoggingOut }) => {
           </div>
         </div>
         <div id="profile-menu" className="os-shell-actions flex-none gap-2">
+          <Relogio />
           <div>
               <FullScreenButton />
           </div>
@@ -214,22 +215,6 @@ const Header = ({ isConsole, setIsLoggingOut }) => {
             >
               {!isConsole && (
                 <>
-                    <li>
-                      <button
-                        type="button"
-                        className="w-full text-left"
-                        onClick={() =>
-                          openInNewTab(
-                            getDeploymentLink(
-                              "docs",
-                              "https://docs.opensignlabs.com"
-                            )
-                          )
-                        }
-                      >
-                        <i className="fa-light fa-book"></i> {t("docs")}
-                      </button>
-                    </li>
                   <li>
                     <button
                       type="button"

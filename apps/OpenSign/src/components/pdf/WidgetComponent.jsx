@@ -140,7 +140,7 @@ function WidgetComponent(props) {
   };
   const handleSelectRecipient = () => {
     if (props?.roleName === "prefill") {
-      return "Prefill by owner";
+      return "Eu preencho";
     } else if (
       props.signersdata[props.isSelectListId]?.Email ||
       props.signersdata[props.isSelectListId]?.Role

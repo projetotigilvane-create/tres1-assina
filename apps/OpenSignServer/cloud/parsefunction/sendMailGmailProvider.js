@@ -126,7 +126,7 @@ const makeEmail = async (
       //  `certificateBuffer` used to create buffer from pdf file
       try {
         const certificate = {
-          filename: 'certificate.pdf',
+          filename: 'folha-de-provas.pdf',
           type: 'application/pdf',
           path: certificatePath || './exports/certificate.pdf',
         };

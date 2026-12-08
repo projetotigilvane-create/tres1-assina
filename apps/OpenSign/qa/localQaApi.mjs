@@ -18,7 +18,7 @@ const disabledFeatures = {
 const LOCAL_QA_RUNTIME_CONFIG = {
   schemaVersion: 1,
   brandKey: "opensign",
-  productName: "OpenSign™ Local QA",
+  productName: "Tres1 Assina",
   metaDescription: "",
   environment: "local-qa",
   region: "global",

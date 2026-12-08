@@ -1,3 +1,4 @@
+import { escritorioDoUsuario } from '../tres1/contas.js';
 async function getTenantByUserId(userId, contactId, excludeCounts = false) {
   try {
     if (contactId) {
@@ -58,6 +59,19 @@ export default async function getTenant(request) {
   const contactId = request.params.contactId || '';
   const excludeCounts = request.params.excludeCounts === true;
 
+  if (!request.user) {
+    throw new Parse.Error(Parse.Error.INVALID_SESSION_TOKEN, 'User is not authenticated.');
+  }
+  if (contactId) {
+    const contato = await new Parse.Query('contracts_Contactbook')
+      .equalTo('objectId', contactId)
+      .first({ useMasterKey: true });
+    const eu = request.user.id;
+    if (contato?.get('UserId')?.id !== eu && contato?.get('CreatedBy')?.id !== eu) return {};
+  } else if (userId !== request.user.id) {
+    const [meu, dele] = await Promise.all([request.user.id, userId].map(escritorioDoUsuario));
+    if (!meu || meu !== dele) return {};
+  }
   if (userId || contactId) {
     return await getTenantByUserId(userId, contactId, excludeCounts);
   } else {

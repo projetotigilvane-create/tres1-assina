@@ -1,4 +1,6 @@
 import sendSystemMail from './sendSystemMail.js';
+import { dataHora } from '../tres1/folha.js';
+import { pessoaNoDocumento, registrar } from '../tres1/trilha.js';
 import { escapeHtml, renderDocumentEmail, resolveBrandContext } from '../../utils/brandContext.js';
 
 async function sendDeclineMail(doc, publicUrl, userId, reason) {
@@ -17,15 +19,15 @@ async function sendDeclineMail(doc, publicUrl, userId, reason) {
     const signerName = signUser?.signerPtr?.Name || '';
     const signerEmail = signUser?.signerPtr?.Email || signUser?.email || '';
     const viewDocUrl = `${publicUrl}/recipientSignPdf/${doc.objectId}`;
-    const subject = `Document "${pdfName}" has been declined by ${signerName}`;
+    const subject = `${signerName} recusou assinar: ${pdfName}`;
     const body = renderDocumentEmail({
       context: brand,
-      heading: `Document declined by ${signerName}`,
+      heading: 'Assinatura recusada',
       contentHtml:
-        `<div style='padding:20px;font-family:system-ui;font-size:14px'><p>Dear ${escapeHtml(creatorName)},</p>` +
-        `<p>${escapeHtml(pdfName)} has been declined by ${escapeHtml(signerName)} "${escapeHtml(signerEmail)}" on ${new Date().toLocaleDateString()}.</p>` +
-        `<p>Decline Reason: ${escapeHtml(reason || 'Not specified')}</p>` +
-        `<p><a href='${escapeHtml(viewDocUrl)}' target=_blank>View Document</a></p></div>`,
+        `<div style='padding:20px;font-family:system-ui;font-size:14px'><p>Olá, ${escapeHtml(creatorName)}.</p>` +
+        `<p>${escapeHtml(signerName)} (${escapeHtml(signerEmail)}) recusou assinar <b>${escapeHtml(pdfName)}</b> em ${dataHora(new Date())}.</p>` +
+        `<p>Motivo: ${escapeHtml(reason || 'não informado')}</p>` +
+        `<p><a href='${escapeHtml(viewDocUrl)}' target=_blank>Ver o documento</a></p></div>`,
       senderEmail: creatorEmail,
     });
 
@@ -58,6 +60,17 @@ export default async function declinedocument(request) {
     docCls.notEqualTo('IsArchive', true);
     const updateDoc = await docCls.get(docId, { useMasterKey: true });
     if (updateDoc) {
+      if (!request.user || request.user.id !== userId || !updateDoc.getACL()?.getReadAccess(userId)) {
+        throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Sem permissão neste documento.');
+      }
+      const quem = await pessoaNoDocumento(request, docId);
+      await registrar(docId, 'recusou', {
+        request,
+        userId,
+        nome: quem.nome,
+        email: quem.email,
+        detalhe: reason && `Motivo: ${reason}`,
+      });
       const _doc = JSON.parse(JSON.stringify(updateDoc));
       const isEnableOTP = updateDoc?.get('IsEnableOTP') || false;
       const isCreator = _doc?.CreatedBy?.objectId === userId;

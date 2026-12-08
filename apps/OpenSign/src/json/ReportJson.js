@@ -68,6 +68,14 @@ export default function reportJson(id) {
         heading: iphead,
         actions: [
           {
+            btnId: "7001",
+            hoverLabel: "Registro",
+            btnColor: "op-btn-secondary",
+            btnIcon: "fa-light fa-clock-rotate-left",
+            redirectUrl: "",
+            action: "registro"
+          },
+          {
             btnId: "8901",
             hoverLabel: "Share",
             btnColor: "op-btn-primary",
@@ -152,6 +160,14 @@ export default function reportJson(id) {
         heading: head,
         actions: [
           {
+            btnId: "7001",
+            hoverLabel: "Registro",
+            btnColor: "op-btn-secondary",
+            btnIcon: "fa-light fa-clock-rotate-left",
+            redirectUrl: "",
+            action: "registro"
+          },
+          {
             btnId: "1378",
             hoverLabel: "Edit",
             btnColor: "op-btn-primary",
@@ -206,6 +222,14 @@ export default function reportJson(id) {
         heading: declineHead,
         actions: [
           {
+            btnId: "7001",
+            hoverLabel: "Registro",
+            btnColor: "op-btn-secondary",
+            btnIcon: "fa-light fa-clock-rotate-left",
+            redirectUrl: "",
+            action: "registro"
+          },
+          {
             btnId: "1458",
             hoverLabel: "View",
             btnColor: "op-btn-primary",
@@ -259,6 +283,14 @@ export default function reportJson(id) {
         heading: head,
         actions: [
           {
+            btnId: "7001",
+            hoverLabel: "Registro",
+            btnColor: "op-btn-secondary",
+            btnIcon: "fa-light fa-clock-rotate-left",
+            redirectUrl: "",
+            action: "registro"
+          },
+          {
             btnId: "1898",
             hoverLabel: "View",
             btnColor: "op-btn-primary",
@@ -311,6 +343,14 @@ export default function reportJson(id) {
         reportName: "Recently sent for signatures",
         heading: dashboardReportHead,
         actions: [
+          {
+            btnId: "7001",
+            hoverLabel: "Registro",
+            btnColor: "op-btn-secondary",
+            btnIcon: "fa-light fa-clock-rotate-left",
+            redirectUrl: "",
+            action: "registro"
+          },
           {
             btnId: "1999",
             hoverLabel: "Share",

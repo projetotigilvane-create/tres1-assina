@@ -15,7 +15,9 @@ import {
   resolveBrandContext,
   resolveDeploymentBrand,
 } from '../../../utils/brandContext.js';
-import GenerateCertificate from './GenerateCertificate.js';
+import GenerateCertificate, { juntarFolha } from '../../tres1/folha.js';
+import { exigirTermos } from '../../tres1/termos.js';
+import { mesmoEmail, registrar } from '../../tres1/trilha.js';
 import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
 import { Placeholder } from './Placeholder.js';
 import { SignPdf } from '@signpdf/signpdf';
@@ -169,13 +171,13 @@ async function sendNotifyMail(doc, signUser, mailProvider, publicUrl) {
       const signerName = signUser.Name;
       const signerEmail = signUser.Email;
       const viewDocUrl = `${publicUrl}/recipientSignPdf/${doc.objectId}`;
-      const subject = `Document "${pdfName}" has been signed by ${signerName}`;
+      const subject = `${signerName} assinou: ${pdfName}`;
       const body = renderDocumentEmail({
         context: brand,
-        heading: `Document signed by ${signerName}`,
+        heading: 'Nova assinatura no seu documento',
         contentHtml:
-          `<div style='padding:20px;font-family:system-ui;font-size:14px'><p>Dear ${escapeHtml(creatorName)},</p><p>${escapeHtml(pdfName)} has been signed by ${escapeHtml(signerName)} "${escapeHtml(signerEmail)}" successfully</p>` +
-          `<p><a href='${escapeHtml(viewDocUrl)}' target=_blank>View Document</a></p></div>`,
+          `<div style='padding:20px;font-family:system-ui;font-size:14px'><p>Olá, ${escapeHtml(creatorName)}.</p><p>${escapeHtml(signerName)} (${escapeHtml(signerEmail)}) assinou <b>${escapeHtml(pdfName)}</b>.</p>` +
+          `<p><a href='${escapeHtml(viewDocUrl)}' target=_blank>Ver o documento</a></p></div>`,
         senderEmail: creatorEmail,
       });
 
@@ -212,11 +214,11 @@ async function sendCompletedMail(obj) {
     signersMail = sender.Email;
   }
   const recipient = signersMail;
-  let subject = `Document "${pdfName}" has been signed by all parties`;
+  let subject = `Documento assinado por todos: ${pdfName}`;
   let body = renderDocumentEmail({
     context: brand,
-    heading: 'Document signed successfully',
-    contentHtml: `<p style='padding:20px;font-family:system-ui;font-size:14px'>All parties have successfully signed the document <b>"${escapeHtml(pdfName)}"</b>. Kindly download the document from the attachment.</p>`,
+    heading: 'Documento assinado por todos',
+    contentHtml: `<p style='padding:20px;font-family:system-ui;font-size:14px'>Todos assinaram <b>${escapeHtml(pdfName)}</b>. O documento está anexado, com a folha de provas no fim. A mesma folha vai em separado, com o código do arquivo final.</p>`,
     senderEmail: sender.Email,
   });
 
@@ -298,6 +300,9 @@ async function sendCompletedMail(obj) {
   try {
     const res = await sendMailWithAttachment(params);
     // console.log("res ", res)
+    await registrar(doc.objectId, res?.status === 'success' ? 'copia' : 'copiaFalhou', {
+      email: recipient.replaceAll(',', ', '),
+    });
     if (res?.status !== 'success') {
       unlinkFile(`./exports/signed_certificate_${doc.objectId}.pdf`);
     }
@@ -315,7 +320,7 @@ async function sendMailsaveCertifcate(doc, pfx, isCustomMail, mailProvider, file
   //  `pdflibAddPlaceholder` is used to add code of only digitial sign in certificate
   pdflibAddPlaceholder({
     pdfDoc: certificatePdf,
-    reason: `Digitally signed by ${eSignName}.`,
+    reason: `Folha de provas lacrada por ${eSignName}.`,
     location: 'n/a',
     name: eSignName,
     contactInfo: eSigncontact,
@@ -334,12 +339,8 @@ async function sendMailsaveCertifcate(doc, pfx, isCustomMail, mailProvider, file
   const file = await uploadFile('certificate.pdf', certificatePath);
   const body = { CertificateUrl: file.imageUrl };
   await axios.put(`${docUrl}/${doc.objectId}`, body, { headers });
-  // used in API only
-  if (doc.IsSendMail === false) {
-    console.log("don't send mail");
-  } else {
-    sendCompletedMail({ isCustomMail, doc, mailProvider, filename });
-  }
+  // O documento final vai a todos, também quando o convite foi por WhatsApp ou link.
+  sendCompletedMail({ isCustomMail, doc, mailProvider, filename });
   saveFileUsage(CertificateBuffer.length, file.imageUrl, doc?.CreatedBy?.objectId);
   unlinkFile(pfx.name);
   return file.imageUrl;
@@ -367,9 +368,10 @@ async function processPdf(_resDoc, PdfBuffer, reason) {
   form.updateFieldAppearances();
   // Flattens the form, converting all form fields into non-editable, static content
   form.flatten();
+  await juntarFolha(pdfDoc, _resDoc);
   Placeholder({
     pdfDoc: pdfDoc,
-    reason: `Digitally signed by ${eSignName} for ${reason}`,
+    reason: `Assinado por ${reason}. Lacrado por ${eSignName}.`,
     location: 'n/a',
     name: eSignName,
     contactInfo: eSigncontact,
@@ -386,6 +388,7 @@ async function processPdf(_resDoc, PdfBuffer, reason) {
  */
 async function PDF(req) {
   const docId = req.params.docId;
+  let quem;
   const randomNumber = Math.floor(Math.random() * 5000);
   const pfxname = `keystore_${randomNumber}.pfx`;
   try {
@@ -428,6 +431,14 @@ async function PDF(req) {
       className = 'contracts_Users';
       signUser = _resDoc.ExtUserPtr;
     }
+    const autor = signUser?.UserId?.objectId;
+    const alheio = !reqUserId && _resDoc.CreatedBy?.objectId !== autor;
+    if (!autor || alheio || autor !== req.user?.id || !mesmoEmail(req.user, signUser.Email)) {
+      throw new Parse.Error(
+        Parse.Error.OPERATION_FORBIDDEN,
+        'Este documento só pode ser assinado pela própria pessoa.'
+      );
+    }
     // Strict-order gating: when both `SendinOrder` and `SendInOrderStrict`
     // are enabled the document creator wants the signing flow locked to a
     // strict sequence — a signer/approver may only act once every previous
@@ -449,9 +460,21 @@ async function PDF(req) {
         }
       }
     }
+    const jaAssinou = _resDoc.AuditTrail?.some(
+      x => x.UserPtr?.objectId === signUser.objectId && x.Activity === 'Signed'
+    );
+    if (_resDoc.IsCompleted || jaAssinou) {
+      throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Este documento já foi assinado.');
+    }
+    if (_resDoc.ExpiryDate && new Date(_resDoc.ExpiryDate.iso) < new Date()) {
+      throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'O prazo para assinar terminou.');
+    }
+    await exigirTermos(docId, req.user.id);
     const username = signUser.Name;
     const userEmail = signUser.Email;
     if (req.params.pdfFile) {
+      quem = { request: req, userId: req.user.id, nome: username, email: userEmail };
+      await registrar(docId, 'assinou', quem);
       //  `PdfBuffer` used to create buffer from pdf file
       let PdfBuffer = Buffer.from(req.params.pdfFile, 'base64');
       //  `P12Buffer` used to create buffer from p12 certificate
@@ -505,7 +528,11 @@ async function PDF(req) {
             : username + ' <' + userEmail + '>';
         const p12Cert = new P12Signer(P12Buffer, { passphrase: passphrase || null });
         signedFilePath = `./exports/signed_${name}`;
-        PdfBuffer = await processPdf(_resDoc, PdfBuffer, reason, UserPtr, userIP, sign);
+        const comEsta = {
+          ..._resDoc,
+          AuditTrail: [...(_resDoc.AuditTrail || []), { ...obj, Signature: sign }],
+        };
+        PdfBuffer = await processPdf(comEsta, PdfBuffer, reason, UserPtr, userIP, sign);
         //`new signPDF` create new instance of pdfBuffer and p12Buffer
         const OBJ = new SignPdf();
         // `signedDocs` is used to signpdf digitally
@@ -547,6 +574,9 @@ async function PDF(req) {
           if (hashForDoc) {
             doc.DocumentHash = hashForDoc;
           }
+          await registrar(docId, 'concluido', {
+            detalhe: hashForDoc && `SHA-256 do arquivo assinado: ${hashForDoc}`,
+          });
           sendMailsaveCertifcate(doc, pfx, isCustomMail, mailProvider, `signed_${name}`);
         } else {
           unlinkFile(pfxname);
@@ -569,6 +599,7 @@ async function PDF(req) {
     }
   } catch (err) {
     console.log('Err in signpdf', err);
+    if (quem) await registrar(docId, 'falhou', quem).catch(() => {});
     const body = { DebugginLog: err?.message };
     try {
       await axios.put(`${docUrl}/${docId}`, body, { headers });

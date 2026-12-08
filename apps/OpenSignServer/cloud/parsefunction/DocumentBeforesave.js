@@ -1,7 +1,11 @@
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_NOTE_LENGTH } from '../../Utils.js';
+import { conferirArquivos } from '../tres1/arquivo.js';
+import { autorizarDocumento, identificarDono } from '../tres1/contas.js';
 import { setDocumentCount } from '../../utils/CountUtils.js';
 
 async function DocumentBeforesave(request) {
+  await conferirArquivos(request);
+  await identificarDono(request);
   if (!request.original) {
     const validations = [
       { field: 'Name', max: MAX_NAME_LENGTH },
@@ -26,6 +30,11 @@ async function DocumentBeforesave(request) {
     if (AutoReminder && reminderCount > 15) {
       throw new Parse.Error(Parse.Error.INVALID_QUERY, 'only 15 reminder allowed');
     }
+  }
+  // Código de confirmação obrigatório: sem ele, quem tivesse o link leria e assinaria.
+  if (request.object.get('Type') !== 'Folder') {
+    request.object.set('IsEnableOTP', true);
+    await autorizarDocumento(request);
   }
   try {
     // below code is used to update document when user sent document or self signed

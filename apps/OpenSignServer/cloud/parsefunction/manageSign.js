@@ -1,3 +1,5 @@
+import { conferirArquivos } from '../tres1/arquivo.js';
+
 export default async function manageSign(request) {
   const { signature, userId, initials, id, title, stamp } = request.params;
 
@@ -10,7 +12,12 @@ export default async function manageSign(request) {
   const userPtr = { __type: 'Pointer', className: '_User', objectId: userId };
   try {
     const signatureCls = new Parse.Object('contracts_Signature');
+    let minha;
     if (id) {
+      minha = await new Parse.Query('contracts_Signature').get(id, { useMasterKey: true });
+      if (minha.get('UserId')?.id !== userId) {
+        throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Sem permissão nesta assinatura.');
+      }
       signatureCls.id = id;
     }
     signatureCls.set('Initials', initials ? initials : '');
@@ -20,6 +27,7 @@ export default async function manageSign(request) {
     if (userPtr) {
       signatureCls.set('UserId', userPtr);
     }
+    await conferirArquivos({ object: signatureCls, original: minha, user: request.user });
     const signRes = await signatureCls.save(null, { useMasterKey: true });
     return signRes;
   } catch (err) {

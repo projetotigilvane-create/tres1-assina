@@ -71,7 +71,8 @@ function CustomModal(props) {
               <div className="mx-3 text-base-content">
                 <textarea
                   rows={3}
-                  placeholder="Reason (optional)"
+                  placeholder="Motivo (opcional)"
+                  aria-label="Motivo (opcional)"
                   className="px-4 op-textarea op-textarea-bordered focus:outline-none hover:border-base-content w-full text-xs"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -86,7 +87,7 @@ function CustomModal(props) {
                     setReason("");
                   }}
                 >
-                  {t("yes")}
+                  Sim, recusar
                 </button>
                 <button
                   type="button"
@@ -96,7 +97,7 @@ function CustomModal(props) {
                     props.setIsDecline({ isDeclined: false });
                   }}
                 >
-                  {t("close")}
+                  Voltar
                 </button>
               </div>
             </>

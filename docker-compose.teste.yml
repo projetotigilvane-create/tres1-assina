@@ -1,0 +1,16 @@
+# Teste com outras pessoas. Quem liga e desliga é o LIGAR-TESTE.cmd.
+services:
+  server:
+    environment:
+      PUBLIC_URL: ${ENDERECO:-http://localhost:3200}
+  web:
+    image: node:22
+    command: node /teste-web.mjs
+    volumes:
+      - ./teste-web.mjs:/teste-web.mjs:ro
+      - ./apps/OpenSign/build:/telas:ro
+    ports: ["127.0.0.1:3300:3000"]
+  tunel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://web:3000
+    depends_on: [web]

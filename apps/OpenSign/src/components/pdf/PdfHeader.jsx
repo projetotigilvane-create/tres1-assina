@@ -1,3 +1,4 @@
+import confirmar from "../../tres1/confirmar";
 import React, { useEffect, useRef, useState } from "react";
 import WidgetHistoryControls from "./WidgetHistoryControls";
 import PrevNext from "./PrevNext";
@@ -45,6 +46,24 @@ function Header(props) {
   const enabledBackBtn = props?.disabledBackBtn === true ? false : true;
   const isViewerSigner = false;
   const finishLabel = t("finish");
+  // Quem está assinando perde o que preencheu se sair.
+  const voltar = async () => {
+    if (
+      props?.decline &&
+      props?.currentSigner &&
+      !props?.alreadySign &&
+      !props?.isSigned &&
+      !(await confirmar({
+        titulo: "Sair sem assinar?",
+        texto: "O que você preencheu será descartado. Você pode voltar depois pelo mesmo link.",
+        sim: "Descartar e sair",
+        nao: "Continuar aqui",
+        perigo: true
+      }))
+    )
+      return;
+    window.history.go(-2);
+  };
   //function for show decline alert
   const handleDeclinePdfAlert = async () => {
     if (props?.handleDecline) {
@@ -210,7 +229,7 @@ function Header(props) {
               type="button"
               aria-label={t("back")}
               className="min-h-[44px] min-w-[44px]"
-              onClick={() => window.history.go(-2)}
+              onClick={voltar}
             >
               <i
                 className="fa-light fa-arrow-left text-base-content"
@@ -543,7 +562,7 @@ function Header(props) {
                 )}
                 {enabledBackBtn && (
                   <button
-                    onClick={() => window.history.go(-2)}
+                    onClick={voltar}
                     type="button"
                     className="os-pdf-header-action op-btn op-btn-ghost text-base-content op-btn-sm"
                   >
@@ -721,7 +740,7 @@ function Header(props) {
           ) : (
             <div className="flex">
               <button
-                onClick={() => window.history.go(-2)}
+                onClick={voltar}
                 type="button"
                 className="op-btn op-btn-ghost text-base-content op-btn-sm mr-[3px]"
               >

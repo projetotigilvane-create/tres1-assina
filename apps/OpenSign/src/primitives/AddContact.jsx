@@ -204,22 +204,22 @@ const AddContact = (props) => {
               placeholder={t("enter-email")}
             />
           </div>
+          <div className="mb-[0.75rem]">
+            <label htmlFor="phone" className="text-[13px]">
+              WhatsApp
+            </label>
+            <input
+              type="tel"
+              id="phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              // disabled={addYourself}
+              className="op-input op-input-bordered op-input-sm focus:outline-none hover:border-base-content w-full text-xs"
+              placeholder="DDD e número"
+            />
+          </div>
           {isOptionalDetails && (
             <>
-              <div className="mb-[0.75rem]">
-                <label htmlFor="phone" className="text-[13px]">
-                  {t("phone")}
-                </label>
-                <input
-                  type="text"
-                  id="phone"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  // disabled={addYourself}
-                  className="op-input op-input-bordered op-input-sm focus:outline-none hover:border-base-content w-full text-xs"
-                  placeholder={t("phone-optional")}
-                />
-              </div>
               <div className="mb-[0.75rem]">
                 <label htmlFor="company" className="text-[13px]">
                   {t("company")}
@@ -264,7 +264,7 @@ const AddContact = (props) => {
 
           <div className="mt-6 flex justify-start gap-2">
             <button type="submit" className="op-btn op-btn-primary">
-              {t("submit")}
+              {t("add")}
             </button>
             <button
               type="button"

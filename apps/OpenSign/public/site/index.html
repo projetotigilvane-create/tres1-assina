@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres1 Assina: assinatura eletrônica para qualquer pessoa</title>
+<meta name="description" content="Envie contratos, recibos e declarações. A pessoa assina pelo celular e você acompanha tudo.">
+<!-- Remover quando a página puder aparecer no Google. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/marca/icone.png">
+<link rel="preload" href="/site/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site/site.css">
+</head>
+<body>
+<header class="topo">
+  <a href="/site/index.html" class="logo"><img src="/marca/logo.png" width="180" height="84" alt="Tres1 Assina"></a>
+  <nav aria-label="Principal">
+    <a href="#como">Como funciona</a>
+    <a href="#provas">Segurança</a>
+    <a href="#precos">Preços</a>
+    <a href="#duvidas">Dúvidas</a>
+    <a href="/" class="entrar">Entrar</a>
+  </nav>
+</header>
+
+<main>
+  <section class="abertura">
+    <div class="chamada">
+      <h1>Assinatura eletrônica para qualquer pessoa</h1>
+      <p>Envie o contrato por e-mail. A outra pessoa assina com o dedo, no celular, e o PDF volta pronto para você.</p>
+      <div class="acoes">
+        <a class="botao" href="/cadastro">Criar conta grátis</a>
+        <a class="simples" href="#como">Como funciona</a>
+      </div>
+      <p class="nota">Comece grátis, sem cartão.</p>
+    </div>
+    <img src="/marca/contrato.svg" width="746" height="578" alt="Contrato sendo assinado na tela, com selo de confirmação">
+  </section>
+
+  <section class="como" id="como">
+    <h2>Como funciona</h2>
+    <ol>
+      <li><img src="/marca/passo-documento.svg" width="266" height="202" alt=""><h3>1. Escolha o documento</h3><p>Envie um PDF ou use um modelo que você já salvou.</p></li>
+      <li><img src="/marca/passo-pessoas.svg" width="277" height="185" alt=""><h3>2. Indique quem assina</h3><p>Uma ou várias pessoas, na ordem que você definir.</p></li>
+      <li><img src="/marca/passo-assinado.svg" width="277" height="187" alt=""><h3>3. Receba assinado</h3><p>Cada um assina pelo navegador, sem instalar nada.</p></li>
+    </ol>
+  </section>
+
+  <section class="experimente" id="experimente">
+    <div>
+      <h2>É isto que a pessoa faz</h2>
+      <p>Ela abre o link, lê o documento e assina com o dedo. Experimente agora.</p>
+    </div>
+    <div class="papel" id="papel">
+      <h3>Contrato de prestação de serviço</h3>
+      <p><b>Contratante:</b> Maria de Souza, professora.</p>
+      <p><b>Contratado:</b> João Lima, pintor.</p>
+      <p>O contratado fará a pintura da sala e de dois quartos em dez dias. O pagamento será feito na entrega do serviço.</p>
+      <div class="campo">
+        <canvas id="quadro" aria-label="Espaço para desenhar a assinatura com o dedo ou o mouse"></canvas>
+        <span id="convite">Assine aqui com o dedo ou o mouse</span>
+      </div>
+      <div class="rodape-papel">
+        <span id="situacao" role="status">Documento de exemplo. Nada é enviado.</span>
+        <button type="button" id="limpar" hidden>Limpar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="provas" id="provas">
+    <div>
+      <h2>Se alguém perguntar quem assinou, você mostra</h2>
+      <p>Cada documento concluído gera um certificado com o registro da assinatura.</p>
+    </div>
+    <dl>
+      <div><dt>Quem</dt><dd>Nome e e-mail de cada signatário</dd></div>
+      <div><dt>Quando</dt><dd>Data e hora em que abriu e assinou</dd></div>
+      <div><dt>De onde</dt><dd>Endereço IP usado na assinatura</dd></div>
+      <div><dt>Confirmação</dt><dd>Código enviado ao e-mail da pessoa</dd></div>
+    </dl>
+  </section>
+
+  <section class="precos" id="precos">
+    <h2>Preços</h2>
+    <p>Um envio conta como um documento, mesmo com várias pessoas assinando. Quem assina não paga nada.</p>
+    <table>
+      <thead><tr><th>Plano</th><th>Documentos por mês</th><th>Por mês</th><th>No ano (paga 10 meses)</th></tr></thead>
+      <tbody id="planos"></tbody>
+    </table>
+  </section>
+
+  <section class="duvidas" id="duvidas">
+    <h2>Dúvidas comuns</h2>
+    <details open><summary>A assinatura eletrônica é aceita no Brasil?</summary><p>Sim. A Medida Provisória 2.200-2/2001 admite a assinatura eletrônica entre as partes que a aceitam. Alguns atos exigem certificado ICP-Brasil, e nesses casos ele precisa ser usado.</p></details>
+    <details><summary>Quem assina precisa criar conta?</summary><p>Não. A pessoa abre o link recebido, confirma o código e assina.</p></details>
+    <details><summary>Funciona no celular?</summary><p>Sim. A pessoa assina com o dedo, direto no navegador.</p></details>
+    <details><summary>Para quem serve?</summary><p>Para quem precisa de um documento assinado: autônomos, famílias, empresas, escolas, advogados e contadores. Você pode enviar qualquer PDF.</p></details>
+  </section>
+
+  <section class="contato" id="contato">
+    <h2>Teste com um documento seu</h2>
+    <p>Crie a conta, confirme o código que chega no seu e-mail e envie o primeiro documento.</p>
+    <a class="botao" href="/cadastro">Criar conta grátis</a>
+    <a class="simples" data-contato hidden href="#contato">Falar no WhatsApp</a>
+  </section>
+</main>
+
+<footer>
+  <div class="marca"><video src="/site/raposa.mp4" poster="/site/raposa.jpg" muted playsinline preload="none" aria-label="Raposa, mascote da Tres1, acenando"></video><span><b>Tres1</b><br>Sistemas que trabalham por você</span></div>
+  <a href="https://github.com/projetotigilvane-create/tres1-assina">Software livre (AGPL-3.0), baseado no OpenSign. Ver o código</a>
+</footer>
+<script src="/site/site.js"></script>
+</body>
+</html>

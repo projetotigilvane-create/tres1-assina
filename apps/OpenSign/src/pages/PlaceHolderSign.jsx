@@ -1,3 +1,5 @@
+import confirmar from "../tres1/confirmar";
+import Links from "../tres1/Links";
 import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import { saveTourStatus } from "../utils/tourStatus";
@@ -79,6 +81,8 @@ function PlaceHolderSign() {
   const prefillImg = useSelector((state) => state.widget.prefillImg);
   const isShowModal = useSelector((state) => state.widget.isShowModal);
   const editorRef = useRef();
+  // Depois do envio o servidor trava o documento: a gravação automática para.
+  const enviando = useRef(false);
   const navigate = useNavigate();
   const [isMailModal, setIsMailModal] = useState(false);
   const [customizeMail, setCustomizeMail] = useState({
@@ -596,12 +600,8 @@ function PlaceHolderSign() {
           //`containerRect.top` The distance from the top of the viewport to the top of the element.
           const x = offset.x - containerRect.left;
           const y = offset.y - containerRect.top;
-          let getXPosition = signBtnPosition[0]
-            ? x - signBtnPosition[0].xPos
-            : x;
-          let getYPosition = signBtnPosition[0]
-            ? y - signBtnPosition[0].yPos
-            : y;
+          let getXPosition = x - (signBtnPosition[0]?.xPos || 0);
+          let getYPosition = y - (signBtnPosition[0]?.yPos || 0);
 
           // to avoid negative position values (half portion of widget should not be out of pdf container)
           const calculateWidth =
@@ -1028,7 +1028,14 @@ function PlaceHolderSign() {
       if (IsSignerNotExist && IsSignerNotExist?.length > 0) {
         setSignerExistModal(true);
         setCurrWidgetsDetails(IsSignerNotExist[0]?.placeHolder?.[0]?.pos[0]);
-      } else {
+      } else if (
+        await confirmar({
+          titulo: "Tem certeza que deseja enviar?",
+          texto: `"${docTitle || pdfDetails?.[0]?.Name}" vai para ${filterPrefill.length === 1 ? "1 pessoa assinar" : `${filterPrefill.length} pessoas assinarem`}. Depois disso, o documento não pode ser alterado.`,
+          sim: "Sim, enviar",
+          nao: "Revisar"
+        })
+      ) {
         saveDocumentDetails();
       }
     }
@@ -1036,6 +1043,8 @@ function PlaceHolderSign() {
   useEffect(() => {
     const timer = setTimeout(() => {
       if (
+        !enviando.current &&
+        !pdfDetails?.[0]?.SignedUrl &&
         !pdfDetails?.[0]?.IsCompleted &&
         pdfDetails?.[0]?.CreatedBy?.objectId === user?.objectId
       ) {
@@ -1090,6 +1099,7 @@ function PlaceHolderSign() {
   };
   //function to use save placeholder details in contracts_document
   const saveDocumentDetails = utils.withSessionValidation(async () => {
+    enviando.current = true;
     setIsUiLoading(true);
     let signerMail = signersdata.slice();
     // For "Send in order", only consider the first signer
@@ -1162,10 +1172,12 @@ function PlaceHolderSign() {
           setIsMailModal(true);
         }
       } catch (e) {
-        console.log("error", e);
-        alert(t("something-went-wrong-mssg"));
+        enviando.current = false;
+        setIsUiLoading(false);
+        alert(e?.response?.data?.error || t("something-went-wrong-mssg"));
       }
     } else {
+      enviando.current = false;
       setIsUiLoading(false);
     }
   });
@@ -1179,54 +1191,13 @@ function PlaceHolderSign() {
     setTimeout(() => setCopied(false), 1500); // Reset copied state after 1.5 seconds
   };
   //function show signer list and share link to share signUrl
-  const handleShareList = () => {
-    const shareLinkList = [];
-    let signerMail = signersdata;
-    for (let i = 0; i < signerMail.length; i++) {
-      const objectId = signerMail[i].objectId;
-      const hostUrl = window.location.origin;
-      const sendMail = false;
-      //encode this url value `${pdfDetails?.[0].objectId}/${signerMail[i].Email}/${objectId}` to base64 using `btoa` function
-      const encodeBase64 = btoa(
-        `${pdfDetails?.[0].objectId}/${signerMail[i].Email}/${objectId}/${sendMail}`
-      );
-      let signPdf = `${hostUrl}/login/${encodeBase64}`;
-      shareLinkList.push({
-        signerEmail: signerMail[i].Email,
-        url: signPdf,
-      });
-    }
-    return shareLinkList.map((data, ind) => {
-      return (
-        <div
-          className="flex flex-row justify-between items-center mb-1"
-          key={ind}
-        >
-          {copied && <Alert type="success">{t("copied")}</Alert>}
-          <span className="w-[220px] md:w-[300px] whitespace-nowrap overflow-hidden text-ellipsis">
-            {data.signerEmail}
-          </span>
-          <div className="flex flex-row items-center gap-3 ">
-            <button
-              onClick={() => copytoclipboard(data.url)}
-              type="button"
-              className="flex flex-row items-center op-link op-link-primary"
-            >
-              <i className="fa-light fa-copy" />
-              <span className="hidden md:block ml-1 ">{t("copy-link")}</span>
-            </button>
-            <ShareButton
-              title={t("sign-url")}
-              text={t("sign-url")}
-              url={data.url}
-            >
-              <i className="fa-light fa-share-from-square op-link opensigncss:op-link-secondary opensigndark:op-link-primary no-underline"></i>
-            </ShareButton>
-          </div>
-        </div>
-      );
-    });
-  };
+  const handleShareList = () => (
+    <Links
+      docId={pdfDetails?.[0]?.objectId}
+      documento={pdfDetails?.[0]?.Name || "documento"}
+      pessoas={signersdata}
+    />
+  );
   const handleDontShow = (isChecked) => {
     setIsDontShow(isChecked);
   };
@@ -1742,7 +1713,17 @@ function PlaceHolderSign() {
     setIsSendAlert({});
   };
   // `handleDeleteUser` function is used to delete record and placeholder when user click on delete which is place next user name in recipients list
-  const handleDeleteUser = (Id) => {
+  const handleDeleteUser = async (Id) => {
+    const pessoa = signersdata.find((x) => x.Id === Id);
+    if (
+      !(await confirmar({
+        titulo: `Remover ${pessoa?.Name || "esta pessoa"}?`,
+        texto: "Os campos marcados para ela também saem do documento.",
+        sim: "Remover",
+        perigo: true
+      }))
+    )
+      return;
     const updateSigner = signersdata
       .filter((x) => x.Id !== Id)
       .map((x, i) => ({ ...x, blockColor: color[i] }));

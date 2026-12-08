@@ -243,7 +243,7 @@ function PrefillWidgetModal(props) {
   };
   //function to set date with required date format onchange date
   const handleOnDateChange = (date, position) => {
-    const format = position?.options?.validation?.format || "MM/dd/yyyy";
+    const format = position?.options?.validation?.format || "dd/MM/yyyy";
     let updateDate = date;
     let newDate;
     const isSpecialDateFormat =
@@ -575,7 +575,7 @@ function PrefillWidgetModal(props) {
               selected={handleDate(position)}
               onChange={(date) => handleOnDateChange(date, position)}
               customInput={<ExampleCustomInput />}
-              dateFormat={position?.options?.validation?.format || "MM/dd/yyyy"}
+              dateFormat={position?.options?.validation?.format || "dd/MM/yyyy"}
             />
           </>
         );
@@ -790,7 +790,7 @@ function PrefillWidgetModal(props) {
   return (
     <>
       <ModalUi
-        title={uniqueWidget?.length > 0 ? t("prefill-widget") : "Recipients"}
+        title={uniqueWidget?.length > 0 ? t("prefill-widget") : t("recipients")}
         isOpen={true}
         handleClose={props.handleClosePrefillModal}
       >
@@ -831,6 +831,7 @@ function PrefillWidgetModal(props) {
                               cacheOptions
                               defaultOptions
                               value={field}
+                              placeholder="Escolha um contato"
                               loadingMessage={() => t("loading")}
                               noOptionsMessage={() => t("contact-not-found")}
                               loadOptions={loadOptions}

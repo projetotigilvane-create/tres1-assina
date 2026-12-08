@@ -70,7 +70,8 @@
   "welcome": "Welcome back!",
   "sign-documents": "Sign documents.",
   "securely-simply": "Securely. Simply.",
-  "login-hero-description": "Fast, secure and compliant eSigning for your business.",
+  "login-hero-title": "Signed documents, with proof of who signed",
+  "login-hero-description": "Send, track and keep your office signatures in one place.",
   "Login-to-your-account": "Log in to your account",
   "login-region-selector": "Select login region",
   "toggle-password-visibility": "Show or hide password",
@@ -91,6 +92,8 @@
   "subscribe-to-opensign": "Subscribe to OpenSign newsletter",
   "register": "Register",
   "sidebar": {
+    "My plan": "My plan",
+    "Administration": "Administration",
     "Dashboard": "Dashboard",
     "Sign yourself": "Sign yourself",
     "Request signatures": "Request signatures",

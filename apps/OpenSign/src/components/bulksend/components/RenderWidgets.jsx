@@ -38,7 +38,7 @@ const widgetLabelCss = (isRequired = false) => {
 };
 
 const DateWidget = ({ widget, isRequired, onChange, showLabel }) => {
-  const format = widget?.options?.validation?.format || "MM/dd/yyyy";
+  const format = widget?.options?.validation?.format || "dd/MM/yyyy";
 
   const PrefillDateInput = forwardRef(({ value, onClick }, ref) => (
     <div
@@ -125,7 +125,7 @@ const DateWidget = ({ widget, isRequired, onChange, showLabel }) => {
           selected={handleDate(widget)}
           onChange={(date) => handleOnDateChange(date, widget)}
           customInput={<PrefillDateInput />}
-          dateFormat={widget?.options?.validation?.format || "MM/dd/yyyy"}
+          dateFormat={widget?.options?.validation?.format || "dd/MM/yyyy"}
           required={isRequired}
         />
       </div>

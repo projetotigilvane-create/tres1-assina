@@ -38,6 +38,10 @@ async function saveUser(userDetails, requestUser) {
   }
 }
 export default async function usersignup(request) {
+  // O cadastro passa pela página /cadastro, que confere o código e o limite do teste grátis.
+  if (!request.master) {
+    throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Crie sua conta pela página de cadastro.');
+  }
   const userDetails = request.params.userDetails;
   const email = userDetails?.email?.toLowerCase()?.replace(/\s/g, '');
   let contactBookUser = request.user;

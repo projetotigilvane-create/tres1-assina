@@ -108,7 +108,7 @@ export default async function addUser(request) {
           _user.set('phone', phone);
         }
 
-        const user = await _user.save();
+        const user = await _user.save(null, { useMasterKey: true });
         if (user) {
           extUser.set('CreatedBy', currentUser);
 
@@ -119,7 +119,7 @@ export default async function addUser(request) {
           acl.setReadAccess(user.id, true);
           acl.setWriteAccess(user.id, true);
           extUser.setACL(acl);
-          const extUserRes = await extUser.save();
+          const extUserRes = await extUser.save(null, { useMasterKey: true });
 
           const parseData = JSON.parse(JSON.stringify(extUserRes));
           return parseData;
@@ -130,24 +130,8 @@ export default async function addUser(request) {
           if (await existingUserQuery.first({ useMasterKey: true })) {
             throw new Parse.Error(Parse.Error.EMAIL_TAKEN, 'User already exists.');
           }
-          const userQuery = new Parse.Query(Parse.User);
-          userQuery.equalTo('email', email);
-          const userRes = await userQuery.first({ useMasterKey: true });
-          userRes.setPassword(password);
-          await userRes.save(null, { useMasterKey: true });
-          extUser.set('CreatedBy', currentUser);
-          extUser.set('UserId', { __type: 'Pointer', className: '_User', objectId: userRes.id });
-          const acl = new Parse.ACL();
-          acl.setReadAccess(request.user.id, true);
-          acl.setWriteAccess(request.user.id, true);
-          acl.setReadAccess(userRes.id, true);
-          acl.setWriteAccess(userRes.id, true);
-
-          extUser.setACL(acl);
-          const res = await extUser.save();
-
-          const parseData = JSON.parse(JSON.stringify(res));
-          return parseData;
+          // Antes, a senha de quem já tinha conta (um signatário, por exemplo) era trocada aqui.
+          throw new Parse.Error(Parse.Error.EMAIL_TAKEN, 'Este e-mail já tem acesso ao sistema.');
         } else {
           throw new Parse.Error(err?.code || 400, err?.message || 'something went wrong');
         }

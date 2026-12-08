@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { cloudServerUrl, serverAppId } from '../../Utils.js';
+import { pessoaNoDocumento, registrar, trilhaDe } from '../tres1/trilha.js';
 import { checkEmailOtp, getOtpEmail } from './emailOtp.js';
 
 export default async function AuthLoginAsMail(request) {
@@ -31,6 +32,18 @@ export default async function AuthLoginAsMail(request) {
     if (!result.emailVerified) {
       user.set('emailVerified', true);
       await user.save(null, { useMasterKey: true });
+    }
+    const { docId } = request.params;
+    if (docId) {
+      const p = await pessoaNoDocumento({ user, headers: request.headers }, docId);
+      const envio = (await trilhaDe(docId)).findLast(l => l.evento === 'codigo' && l.userId === user.id);
+      await registrar(docId, 'codigoCerto', {
+        request,
+        userId: user.id,
+        nome: p.nome,
+        email: p.email,
+        detalhe: envio?.detalhe || 'Por e-mail',
+      });
     }
     return result;
   } catch (err) {

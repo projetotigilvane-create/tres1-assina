@@ -26,6 +26,7 @@ async function sendMailProvider(req) {
       const smtpPass = process.env.SMTP_PASS;
 
       if (smtpUser && smtpPass) {
+        transporterConfig.requireTLS = !smtpsecure;
         transporterConfig.auth = {
           user: process.env.SMTP_USERNAME ? process.env.SMTP_USERNAME : process.env.SMTP_USER_EMAIL,
           pass: smtpPass,

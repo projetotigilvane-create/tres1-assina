@@ -1,3 +1,4 @@
+import "../tres1/tres1.css";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import axios from "axios";
@@ -16,8 +17,6 @@ import Parse from "parse";
 import { useTranslation } from "react-i18next";
 import SelectLanguage from "../components/pdf/SelectLanguage";
 import LoaderWithMsg from "../primitives/LoaderWithMsg";
-import ModalUi from "../primitives/ModalUi";
-import Loader from "../primitives/Loader";
 
 function GuestLogin() {
   const { t, i18n } = useTranslation();
@@ -87,7 +86,7 @@ function GuestLogin() {
     localStorage.setItem("favicon", favicon);
     localStorage.setItem(
       "appname",
-        "OpenSign™"
+        "Tres1 Assina"
     );
     //save isGuestSigner true in local to handle login flow header in mobile view
     localStorage.setItem("isGuestSigner", true);
@@ -178,7 +177,8 @@ function GuestLogin() {
         };
         let body = {
           email: otpEmail,
-          otp: OTP
+          otp: OTP,
+          docId: documentId
         };
         let user = await axios.post(url, body, { headers: headers });
         if (user.data.result === "Invalid Otp") {
@@ -270,61 +270,65 @@ function GuestLogin() {
   return (
     <div>
 
-      {/* OTP Verification Modal */}
-      {EnterOTP && (
-        <ModalUi
-          isOpen
-          title={t("otp-verification")}
-          handleClose={() => setEnterOtp(false)}
-        >
-          {loading ? (
-            <div className="h-[150px] flex justify-center items-center">
-              <Loader />
-            </div>
-          ) : (
-            <form onSubmit={(e) => VerifyOTP(e)}>
-              <div className="px-6 py-3 text-base-content">
-                {otpLocked && <p role="alert">{t("otp-locked")}</p>}
-                <label className="mb-2">{t("enter-otp")}</label>
-                <input
-                  onInvalid={(e) =>
-                    e.target.setCustomValidity(t("input-required"))
-                  }
-                  onInput={(e) => e.target.setCustomValidity("")}
-                  required
-                  type="tel"
-                  pattern="[0-9]{4}"
-                  className="w-full op-input op-input-bordered op-input-sm focus:outline-none hover:border-base-content text-xs"
-                  placeholder={t("otp-placeholder")}
-                  value={OTP}
-                  onChange={(e) => setOTP(e.target.value)}
-                  disabled={otpLocked}
-                />
-              </div>
-              <div className="px-6 mb-3">
-                <button
-                  type="submit"
-                  className="op-btn op-btn-primary"
-                  disabled={otpLocked}
-                >
-                  {t("verify")}
-                </button>
-                <button
-                  className="op-btn op-btn-secondary ml-2"
-                  type="button"
-                  onClick={(e) => handleSendOTPBtn(e)}
-                  disabled={otpLocked}
-                >
-                  {t("resend")}
-                </button>
-              </div>
-            </form>
-          )}
-        </ModalUi>
-      )}
-
       {isLoading.isLoad ? (
         <LoaderWithMsg isLoading={isLoading} />
+      ) : contactId ? (
+        <main className="t1-cadastro t1-entrada">
+          <div className="t1-cartao">
+            {appLogo && <img src={appLogo} className="t1-logo" alt="Logotipo" />}
+            <h1>Assinar documento</h1>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                EnterOTP ? VerifyOTP(e) : SendOtp();
+              }}
+            >
+              {EnterOTP ? (
+                <label>
+                  Digite o código enviado para {email}
+                  <input
+                    className="t1-codigo"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{4}"
+                    maxLength={4}
+                    value={OTP}
+                    onChange={(e) => setOTP(e.target.value.replace(/\D/g, ""))}
+                    disabled={otpLocked}
+                    autoFocus
+                    required
+                  />
+                </label>
+              ) : (
+                <p>
+                  Para confirmar que é você, enviamos um código para{" "}
+                  <b>{email}</b>.
+                </p>
+              )}
+              {otpLocked && (
+                <p className="t1-erro" role="alert">
+                  {t("otp-locked")}
+                </p>
+              )}
+              <button
+                className="t1-botao"
+                disabled={isVerificationButtonDisabled}
+              >
+                {loading ? "Aguarde" : EnterOTP ? "Continuar" : "Receber código"}
+              </button>
+              {EnterOTP && (
+                <button
+                  type="button"
+                  className="t1-link"
+                  onClick={(e) => handleSendOTPBtn(e)}
+                  disabled={isVerificationButtonDisabled}
+                >
+                  Enviar outro código
+                </button>
+              )}
+            </form>
+          </div>
+        </main>
       ) : (
         <div className="pb-1 md:pb-4 pt-10 md:px-10 lg:px-16">
           <div className="md:p-4 lg:p-10 p-4 text-base-content bg-base-100 op-card shadow-md">
@@ -337,41 +341,8 @@ function GuestLogin() {
                 />
               )}
             </div>
-            {contactId ? (
               <div className="w-full md:w-[50%] text-base-content">
-                <h1 className="text-2xl md:text-[30px]">{t("welcome")}</h1>
-                <legend className="text-[12px] text-[#878787] mt-2 mb-1">
-                  {t("get-otp-alert")}
-                </legend>
-                <div className="p-[20px] outline outline-1 outline-slate-300/50 my-2 op-card shadow-md">
-                  <input
-                    type="email"
-                    name="email"
-                    value={email}
-                    className="op-input op-input-bordered op-input-sm focus:outline-none hover:border-base-content w-full disabled:text-[#5c5c5c] text-xs"
-                    disabled
-                  />
-                </div>
-                <div className="mt-3">
-                  {otpLocked && !EnterOTP && (
-                    <p role="alert">{t("otp-locked")}</p>
-                  )}
-                  <button
-                    className="op-btn op-btn-primary flex items-center"
-                    onClick={(e) => {
-                      e.preventDefault();
-                        SendOtp();
-                    }}
-                    disabled={isVerificationButtonDisabled}
-                  >
-                        <i className="fa-light fa-message-sms mr-2"></i>
-                        {loading ? t("loading") : t("get-verification-code")}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="w-full md:w-[50%] text-base-content">
-                <h1 className="text-2xl md:text-[30px]">{t("welcome")}</h1>
+                <h1 className="text-2xl md:text-[30px]">Assinar documento</h1>
                 <legend className="text-[12px] text-[#878787] mt-2">
                   {t("provide-your-details")}
                 </legend>
@@ -500,7 +471,6 @@ function GuestLogin() {
                   </div>
                 </form>
               </div>
-            )}
           </div>
           <SelectLanguage />
         </div>

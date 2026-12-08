@@ -1,3 +1,4 @@
+import { escritorioDoUsuario } from '../tres1/contas.js';
 import axios from 'axios';
 import { cloudServerUrl, serverAppId } from '../../Utils.js';
 const appId = serverAppId;
@@ -10,6 +11,7 @@ export default async function createBatchContact(req) {
     throw new Parse.Error(Parse.Error.INVALID_QUERY, 'Please provide parameter.');
   }
   const contactData = JSON.parse(req.params.contacts);
+  const tenantId = await escritorioDoUsuario(req.user.id);
   if (contactData?.length > 0) {
     try {
       const requests = contactData.map(x => {
@@ -18,7 +20,9 @@ export default async function createBatchContact(req) {
           path: '/app/classes/contracts_Contactbook',
           body: {
             UserRole: 'contracts_Guest',
-            TenantId: { __type: 'Pointer', className: 'partners_Tenant', objectId: x.TenantId },
+            ...(tenantId && {
+              TenantId: { __type: 'Pointer', className: 'partners_Tenant', objectId: tenantId },
+            }),
             CreatedBy: { __type: 'Pointer', className: '_User', objectId: req.user.id },
             Name: x.Name?.trim(),
             Email: x.Email?.toLowerCase()?.replace(/\s/g, ''),

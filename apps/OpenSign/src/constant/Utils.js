@@ -173,18 +173,18 @@ export const getYear = (date) => {
 };
 export const years = range(1950, getYear(new Date()) + 16, 1);
 export const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December"
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro"
 ];
 export const fileasbytes = async (filepath) => {
   const response = await fetch(filepath); // Adjust the path accordingly
@@ -476,7 +476,7 @@ export const widgets = [
 ];
 
 export const getDate = (dateformat) => {
-  const format = dateformat || "MM/DD/YYYY";
+  const format = dateformat || "DD/MM/YYYY";
   const date = new Date();
   const milliseconds = date.getTime();
   const newDate = moment(milliseconds).format(format);
@@ -514,7 +514,7 @@ export const selectFormat = (data) => {
     case "DD-MMM-YYYY":
       return "dd-MMM-yyyy";
     default:
-      return "MM/dd/yyyy";
+      return "dd/MM/yyyy";
   }
 };
 
@@ -545,7 +545,7 @@ export const changeDateToMomentFormat = (format) => {
     case "dd-MMM-yyyy":
       return "DD-MMM-YYYY";
     default:
-      return "L";
+      return "DD/MM/YYYY";
   }
 };
 
@@ -635,7 +635,7 @@ export const addWidgetOptions = (
     case "date": {
       const dateFormat = signer?.DateFormat
         ? selectFormat(signer?.DateFormat)
-        : "MM/dd/yyyy";
+        : "dd/MM/yyyy";
       const options = addPreferenceOpt(signer, "date", role);
       return {
         ...defaultOpt,
@@ -731,7 +731,7 @@ export const addWidgetSelfsignOptions = (
     case "date": {
       const dateFormat = owner?.DateFormat
         ? selectFormat(owner?.DateFormat)
-        : "MM/dd/yyyy";
+        : "dd/MM/yyyy";
       const options = addPreferenceOpt(owner, "date", "", isSignyourself);
       return {
         ...defaultOpt,
@@ -1530,7 +1530,7 @@ export const addInitialData = (signerPos, setXyPosition, value, userId) => {
 
 //function for embed document id
 export const embedDocId = async (pdfOriginalWH, pdfDoc, documentId) => {
-  const appName = "OpenSign™";
+  const appName = "Tres1 Assina";
   // `fontBytes` is used to embed custom font in pdf
   const pdfFontUrl = getRuntimePdfFontUrl();
   if (!pdfFontUrl) throw new Error("A PDF font URL is required.");
@@ -1540,7 +1540,7 @@ export const embedDocId = async (pdfOriginalWH, pdfDoc, documentId) => {
   //pdfOriginalWH contained all pdf's pages width and height
   for (let i = 0; i < pdfOriginalWH?.length; i++) {
     const fontSize = 10;
-    const textContent = documentId && `${appName} DocumentId: ${documentId} `;
+    const textContent = documentId && `${appName}, documento ${documentId}`;
     const pages = pdfDoc.getPages();
     const page = pages[i];
     const getSize = pdfOriginalWH[i];
@@ -2675,7 +2675,7 @@ export const contactBook = async (objectId) => {
     const result = axiosRes?.data?.results;
     return result;
   } catch (error) {
-    console.error("contracts_Contactbook error", err);
+    console.error("contracts_Contactbook error", error);
     return "Error: Something went wrong!";
   }
 };
@@ -2875,11 +2875,11 @@ export const getAppLogo = async () => {
     if (tenant) {
       const resolvedFavicon =
         tenant?.favicon || tenant?.logo || appInfo.fev_Icon;
-      localStorage.setItem("appname", "OpenSign™");
+      localStorage.setItem("appname", "Tres1 Assina");
       localStorage.setItem("favicon", appInfo.fev_Icon);
       persistBrandPresentation(
         {
-          appName: tenant?.appname || "OpenSign™",
+          appName: tenant?.appname || "Tres1 Assina",
           logo: tenant?.logo || appInfo.applogo,
           favicon: resolvedFavicon
         },
@@ -3172,7 +3172,7 @@ export const handleToPrint = async (event, setIsDownloading, pdfDetails) => {
 };
 const downloadCertificate = async (certificate, isZip, asBlob) => {
   try {
-    const appName = "OpenSign™";
+    const appName = "Tres1 Assina";
     const certificateUrl = certificate;
     if (isZip) {
       return certificateUrl;
@@ -3688,13 +3688,7 @@ export const formatDateToDdMmmYyyy = (date) => {
   // Create a Date object
   const newDate = new Date(date);
   // Format the date
-  const formattedDate = newDate.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric"
-  });
-  const format = formattedDate.replaceAll(/ /g, "-");
-  return format;
+  return newDate.toLocaleDateString("pt-BR");
 };
 
 export const deletePdfPage = async (pdfArrayBuffer, pageNumber) => {
@@ -4280,36 +4274,6 @@ function _removeWidgetAnnotations(pdfDoc) {
   pdfDoc.catalog.delete(PDFName.of("AcroForm"));
 }
 
-export const mailTemplate = (param) => {
-  const { appName, logoUrl, accentColor } = resolveMailBrandPresentation("");
-  const logo = renderMailBrandLogo({ appName, logoUrl });
-
-  const subject = `${param.senderName} has requested you to sign "${param.title}"`;
-  const body =
-    "<html><head><meta http-equiv='Content-Type' content='text/html;charset=UTF-8' /></head><body><div style='background-color:#f5f5f5;padding:20px'><div style='background:white;padding-bottom:20px'>" +
-    logo +
-    `<div style='padding:2px;font-family:system-ui;background-color:${accentColor}'><p style='font-size:20px;font-weight:400;color:white;padding-left:20px'>Digital Signature Request</p></div><div><p style='padding:20px;font-size:14px;margin-bottom:10px'>` +
-    param.senderName +
-    " has requested you to review and sign <strong>" +
-    param.title +
-    "</strong>.</p><div style='padding: 5px 0px 5px 25px;display:flex;flex-direction:row;justify-content:space-around'><table><tr><td style='font-weight:bold;font-family:sans-serif;font-size:15px'>Sender</td><td></td><td style='color:#626363;font-weight:bold'>" +
-    param.senderMail +
-    "</td></tr><tr><td style='font-weight:bold;font-family:sans-serif;font-size:15px'>Organization</td><td></td><td style='color:#626363;font-weight:bold'> " +
-    param.organization +
-    "</td></tr><tr><td style='font-weight:bold;font-family:sans-serif;font-size:15px'>Expires on</td><td></td><td style='color:#626363;font-weight:bold'>" +
-    param.localExpireDate +
-    "</td></tr><tr><td style='font-weight:bold;font-family:sans-serif;font-size:15px'>Note</td><td></td><td style='color:#626363;font-weight:bold'>" +
-    param.note +
-    "</td></tr><tr><td></td><td></td></tr></table></div> <div style='margin-left:70px'><a target=_blank href=" +
-    param.signingUrl +
-    "><button style='padding:12px;background-color:#d46b0f;color:white;border:0px;font-weight:bold;margin-top:30px'>Sign here</button></a></div><div style='display:flex;justify-content:center;margin-top:10px'></div></div></div><div><p> This is an automated email from " +
-    appName +
-    ". For any queries regarding this email, please contact the sender " +
-    param.senderMail +
-    " directly.</p></div></div></body></html> ";
-  return { subject, body };
-};
-
 export function formatDateTime(date, dateFormat, timeZone, is12Hour) {
   const zonedDate = toZonedTime(date, timeZone); // Convert date to the given timezone
   const timeFormat = is12Hour ? "hh:mm:ss a" : "HH:mm:ss";
@@ -4645,186 +4609,35 @@ export function getFileAsArrayBuffer(file) {
   });
 }
 
-export const sendEmailToSigners = async (
-  pdfDetails,
-  signersdata,
-  customizeMail,
-  defaultMail,
-  isCustomize
-) => {
-  let htmlReqBody;
-  const owner = pdfDetails?.[0]?.ExtUserPtr;
-  let sendMail;
-  const getDocumentExpDate = pdfDetails?.[0]?.ExpiryDate?.iso;
-  const getTemplateExpDate = new Date(pdfDetails[0]?.createdAt);
-  getTemplateExpDate.setDate(
-    getTemplateExpDate.getDate() + (pdfDetails[0]?.TimeToCompleteDays || 15)
-  );
-  const expireDate = getDocumentExpDate
-    ? getDocumentExpDate
-    : getTemplateExpDate;
-  const newDate = new Date(expireDate);
-  const localExpireDate = newDate.toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
+// O convite é montado no servidor, que confere a pessoa e registra o envio.
+export const convidar = async (docId, recipient) => {
+  const r = await Parse.Cloud.run("sendmailv3", { docId, recipient });
+  return r?.status;
+};
 
-  let senderEmail =
-    pdfDetails?.[0]?.SenderMail || pdfDetails?.[0]?.ExtUserPtr?.Email;
-  let senderPhone = pdfDetails?.[0]?.ExtUserPtr?.Phone;
-  let signerMail = signersdata.slice();
-  if (pdfDetails?.[0]?.SendinOrder && pdfDetails?.[0]?.SendinOrder === true) {
-    signerMail = signerMail[0] ? [signerMail[0]] : [];
-  }
-  for (let i = 0; i < signerMail.length; i++) {
+export const sendEmailToSigners = async (pdfDetails, signersdata) => {
+  const { objectId, SendinOrder } = pdfDetails[0];
+  const pessoas = SendinOrder ? signersdata.slice(0, 1) : signersdata;
+  let status = "success";
+  for (const p of pessoas) {
     try {
-      let url = `${localStorage.getItem("baseUrl")}functions/sendmailv3`;
-      const headers = {
-        "Content-Type": "application/json",
-        "X-Parse-Application-Id": localStorage.getItem("parseAppId"),
-        sessionToken: localStorage.getItem("accesstoken")
-      };
-      const objectId = signerMail[i].objectId;
-      const hostUrl = window.location.origin;
-      //encode this url value `${pdfDetails?.[0].objectId}/${signerMail[i].Email}/${objectId}` to base64 using `btoa` function
-      const encodeBase64 = btoa(
-        `${pdfDetails[0]?.objectId}/${signerMail[i].Email}/${objectId}`
-      );
-      let signPdf = `${hostUrl}/login/${encodeBase64}`;
-      const orgName = pdfDetails[0]?.ExtUserPtr.Company
-        ? pdfDetails[0].ExtUserPtr.Company
-        : "";
-
-      const useNameAsSender =
-        pdfDetails?.[0]?.ExtUserPtr?.UseNameAsSender === true;
-
-      const senderName =
-        pdfDetails?.[0]?.SenderName || pdfDetails?.[0]?.ExtUserPtr?.Name;
-
-      const from =
-        pdfDetails?.[0]?.SenderName || useNameAsSender
-          ? pdfDetails?.[0]?.ExtUserPtr?.Name || ""
-          : senderEmail;
-
-      const documentName = `${pdfDetails?.[0].Name}`;
-      let replaceVar;
-
-      if (customizeMail && isCustomize) {
-        const replacedRequestBody = customizeMail?.body.replace(/"/g, "'");
-        htmlReqBody =
-          "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8' /></head><body>" +
-          replacedRequestBody +
-          "</body> </html>";
-
-        const variables = {
-          document_title: documentName,
-          note: pdfDetails?.[0]?.Note,
-          sender_name: senderName,
-          sender_mail: senderEmail,
-          sender_phone: senderPhone || "",
-          receiver_name: signerMail[i]?.Name || "",
-          receiver_email: signerMail[i].Email,
-          receiver_phone: signerMail[i]?.Phone || "",
-          expiry_date: localExpireDate,
-          company_name: orgName,
-          signing_url: signPdf
-        };
-        replaceVar = replaceMailVaribles(
-          customizeMail.subject,
-          htmlReqBody,
-          variables
-        );
-      } else if (defaultMail?.body && defaultMail?.subject) {
-        const mailBody = defaultMail?.body;
-        const mailSubject = defaultMail.subject;
-        const replacedRequestBody = mailBody.replace(/"/g, "'");
-        const htmlReqBody =
-          "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8' /></head><body>" +
-          replacedRequestBody +
-          "</body> </html>";
-        const variables = {
-          document_title: documentName,
-          note: pdfDetails?.[0]?.Note,
-          sender_name: senderName,
-          sender_mail: senderEmail,
-          sender_phone: senderPhone || "",
-          receiver_name: signerMail[i]?.Name || "",
-          receiver_email: signerMail[i].Email,
-          receiver_phone: signerMail[i]?.Phone || "",
-          expiry_date: localExpireDate,
-          company_name: orgName,
-          signing_url: signPdf
-        };
-        replaceVar = replaceMailVaribles(mailSubject, htmlReqBody, variables);
-      }
-      const mailparam = {
-        senderName: senderName,
-        note: pdfDetails?.[0]?.Note || "",
-        senderMail: senderEmail,
-        title: documentName,
-        organization: orgName,
-        localExpireDate: localExpireDate,
-        signingUrl: signPdf
-      };
-      // Pick a role-appropriate default template (viewers get a "view"
-      // template instead of the "sign" template).
-      const defaultTemplate = mailTemplate(mailparam);
-      let params = {
-        extUserId: owner?.objectId,
-        recipient: signerMail[i].Email,
-        subject: replaceVar?.subject
-          ? replaceVar?.subject
-          : defaultTemplate.subject,
-        replyto: senderEmail,
-        from: from,
-        html: replaceVar?.body ? replaceVar?.body : defaultTemplate.body
-      };
-
-      sendMail = await axios.post(url, params, { headers: headers });
-    } catch (error) {
-      console.log("error", error);
+      const r = await convidar(objectId, p.Email);
+      if (r !== "success") status = r || "error";
+    } catch (e) {
+      console.error("convite:", e.message);
+      status = "error";
     }
   }
-  if (sendMail?.data?.result?.status === "success") {
-    const sessiontoken = localStorage.getItem("accesstoken");
-    if (pdfDetails[0]?.objectId && sessiontoken) {
-      try {
-        let data;
-        if (customizeMail && isCustomize) {
-          data = {
-            RequestBody: customizeMail?.body,
-            RequestSubject: customizeMail.subject,
-            SendMail: true,
-            IsSendMail: true
-          };
-        } else if (defaultMail?.body && defaultMail?.subject) {
-          data = {
-            RequestBody: defaultMail?.body,
-            RequestSubject: defaultMail?.subject,
-            SendMail: true,
-            IsSendMail: true
-          };
-        } else {
-          data = { SendMail: true, IsSendMail: true };
-        }
-        const docUrl = `${localStorage.getItem("baseUrl")}classes/contracts_Document`;
-        await axios.put(`${docUrl}/${pdfDetails[0]?.objectId}`, data, {
-          headers: {
-            "Content-Type": "application/json",
-            "X-Parse-Application-Id": localStorage.getItem("parseAppId"),
-            "X-Parse-Session-Token": sessiontoken
-          }
-        });
-      } catch (error) {
-        const err = error?.response?.data?.error || error?.message;
-        console.error("Error while updating doc: ", err);
-      }
+  if (status === "success") {
+    try {
+      const doc = new Parse.Object("contracts_Document");
+      doc.id = objectId;
+      await doc.save({ SendMail: true, IsSendMail: true });
+    } catch (e) {
+      console.error("convite:", e.message);
     }
-    return { status: "success" };
-  } else {
-    return { status: sendMail?.data?.result?.status };
   }
+  return { status };
 };
 /**
  * Converts a JPEG/JPG File/Blob into a PNG File.
@@ -4973,7 +4786,7 @@ export const getDefaultDate = (dateStr, format) => {
   }
 };
 //function to get default format
-export const getDefaultFormat = (dateFormat) => dateFormat || "MM/dd/yyyy";
+export const getDefaultFormat = (dateFormat) => dateFormat || "dd/MM/yyyy";
 
 //function to handle widget background color
 export const handleBackground = (data, isNeedSign, uniqueId) => {

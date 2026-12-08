@@ -23,7 +23,7 @@ export default async function setWidgetPreferences(request) {
       isSigningDate: !!dateWidgetParams.isSigningDate,
       isReadOnly: !!dateWidgetParams.isReadOnly,
       date: dateWidgetParams?.isSigningDate ? '' : dateWidgetParams?.date || '',
-      format: dateWidgetParams.format || 'MM/dd/yyyy',
+      format: dateWidgetParams.format || 'dd/MM/yyyy',
     };
 
     // Upsert: replace if exists, otherwise append

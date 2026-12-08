@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 // `saveRoleContact` is used to save user in contracts_Guest role and create contact
 const saveRoleContact = async contact => {
   const contactQuery = new Parse.Object('contracts_Contactbook');
@@ -100,7 +101,6 @@ export default async function linkContactToDoc(req) {
           updateDoc.set('Placeholders', Placeholders);
           const Acl = docRes.getACL();
           Acl.setReadAccess(existContact.get('UserId').id, true);
-          Acl.setWriteAccess(existContact.get('UserId').id, true);
           updateDoc.setACL(Acl);
           //   const parseData = JSON.parse(JSON.stringify(res));
           const resDoc = await updateDoc.save(null, { useMasterKey: true });
@@ -154,7 +154,6 @@ export default async function linkContactToDoc(req) {
             updateDoc.set('Placeholders', Placeholders);
             const Acl = docRes.getACL();
             Acl.setReadAccess(_extUser.UserId.objectId, true);
-            Acl.setWriteAccess(_extUser.UserId.objectId, true);
             updateDoc.setACL(Acl);
             //   const parseData = JSON.parse(JSON.stringify(res));
             const resDoc = await updateDoc.save(null, { useMasterKey: true });
@@ -208,7 +207,6 @@ export default async function linkContactToDoc(req) {
                 updateDoc.set('Placeholders', Placeholders);
                 const Acl = docRes.getACL();
                 Acl.setReadAccess(userRes.id, true);
-                Acl.setWriteAccess(userRes.id, true);
                 updateDoc.setACL(Acl);
                 //   const parseData = JSON.parse(JSON.stringify(res));
                 const resDoc = await updateDoc.save(null, { useMasterKey: true });
@@ -222,11 +220,11 @@ export default async function linkContactToDoc(req) {
                 _user.set('name', name);
                 _user.set('username', email);
                 _user.set('email', email);
-                _user.set('password', email);
+                _user.set('password', randomUUID());
                 if (phone) {
                   _user.set('phone', phone);
                 }
-                const newUserRes = await _user.save();
+                const newUserRes = await _user.save(null, { useMasterKey: true });
                 const contact = {
                   UserId: { __type: 'Pointer', className: '_User', objectId: newUserRes.id },
                   Name: name,
@@ -266,7 +264,6 @@ export default async function linkContactToDoc(req) {
                 updateDoc.set('Placeholders', Placeholders);
                 const Acl = docRes.getACL();
                 Acl.setReadAccess(newUserRes.id, true);
-                Acl.setWriteAccess(newUserRes.id, true);
                 updateDoc.setACL(Acl);
                 //   const parseData = JSON.parse(JSON.stringify(res));
                 const resDoc = await updateDoc.save(null, { useMasterKey: true });

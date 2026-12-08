@@ -1,3 +1,7 @@
+import { emailLimpo, erro, tabela } from '../tres1/base.js';
+import { conferirCodigo, enviarCodigo } from '../tres1/codigo.js';
+import { registrarDono } from '../tres1/contas.js';
+
 async function addTeamAndOrg(extUser) {
   try {
     const extUserCls = new Parse.Query('contracts_Users');
@@ -83,8 +87,36 @@ async function saveUser(userDetails, requestUser) {
   const res = await user.signUp();
   return { id: res.id, sessionToken: res.getSessionToken() };
 }
+// Na internet, só vira dono quem recebe o código no e-mail escolhido na instalação.
+async function salvarDono(userDetails, email) {
+  const { password, name, phone } = userDetails;
+  const q = new Parse.Query(Parse.User);
+  q.equalTo('username', email);
+  const user = (await q.first({ useMasterKey: true })) || new Parse.User();
+  user.set({ username: email, email, password, name, ...(phone && { phone }) });
+  await user.save(null, { useMasterKey: true });
+  const u = await Parse.User.logIn(email, password);
+  return { id: u.id, sessionToken: u.getSessionToken() };
+}
+function exigirEmailDoDono(valor) {
+  const dono = emailLimpo(process.env.DONO_EMAIL);
+  if (!dono || emailLimpo(valor) !== dono) throw erro('Use o e-mail do dono do sistema.');
+  return dono;
+}
+async function exigirSemDono() {
+  if (await tabela('config').findOne({ _id: 'dono' })) throw erro('O dono do sistema já foi criado.');
+}
+export async function donoCodigo(request) {
+  await exigirSemDono();
+  if (!process.env.DONO_EMAIL) return { enviado: false };
+  const email = exigirEmailDoDono(request.params.email);
+  await enviarCodigo(request, { canal: 'email', email, chave: `dono:${email}` });
+  return { enviado: true };
+}
+
 export default async function AddAdmin(request) {
   const userDetails = request.params.userDetails;
+  await exigirSemDono();
   // This endpoint is only for creating the first administrator on a new deployment.
   const adminQuery = new Parse.Query('contracts_Users');
   adminQuery.equalTo('UserRole', 'contracts_Admin');
@@ -95,7 +127,18 @@ export default async function AddAdmin(request) {
       'Admin setup has already been completed.'
     );
   }
-  const user = await saveUser(userDetails, request.user);
+  let user;
+  if (process.env.DONO_EMAIL) {
+    const email = exigirEmailDoDono(userDetails?.email);
+    const senha = userDetails.password;
+    if (typeof senha !== 'string' || senha.length < 8 || senha.length > 128) {
+      throw erro('A senha precisa ter pelo menos 8 caracteres.');
+    }
+    await conferirCodigo(`dono:${email}`, request.params.codigo);
+    user = await salvarDono(userDetails, email);
+  } else {
+    user = await saveUser(userDetails, request.user);
+  }
 
   try {
     const extQuery = new Parse.Query('contracts_Users');
@@ -170,6 +213,7 @@ export default async function AddAdmin(request) {
         newObj.set('Timezone', userDetails?.timezone);
       }
       const extRes = await newObj.save(null, { useMasterKey: true });
+      await registrarDono(user.id, tenantRes.id);
       const extUser = {
         objectId: extRes.id,
         Name: userDetails.name,

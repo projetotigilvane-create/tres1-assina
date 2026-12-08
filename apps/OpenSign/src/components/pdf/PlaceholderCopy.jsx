@@ -454,7 +454,7 @@ function PlaceholderCopy(props) {
         {/* ✅ PAGE RANGE UI */}
         {selectCopyType === 5 && (
           <div className="flex items-center gap-2 mt-4">
-            <span>From</span>
+            <span>Da página</span>
             <input
               type="number"
               value={fromPage}
@@ -487,7 +487,7 @@ function PlaceholderCopy(props) {
               className="w-16 border px-2 py-1 rounded"
             />
 
-            <span>To</span>
+            <span>até a</span>
             <input
               type="number"
               value={toPage}
@@ -517,7 +517,7 @@ function PlaceholderCopy(props) {
               className="w-16 border px-2 py-1 rounded"
             />
 
-            <span>out of {props.allPages} pages</span>
+            <span>de {props.allPages}</span>
           </div>
         )}
 

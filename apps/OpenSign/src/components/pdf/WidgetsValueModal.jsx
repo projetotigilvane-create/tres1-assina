@@ -1,3 +1,4 @@
+import { nomeCampo } from "../../tres1/comum";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import ModalUi from "../../primitives/ModalUi";
 import { useTranslation } from "react-i18next";
@@ -1022,7 +1023,7 @@ function WidgetsValueModal(props) {
       onClick={onClick}
       ref={ref}
     >
-      {value ? value : "Select date"}
+      {value ? value : "Escolher data"}
       <i className="fa-light fa-calendar ml-[5px]"></i>
     </div>
   ));
@@ -1556,14 +1557,16 @@ function WidgetsValueModal(props) {
                   dateFormat={
                     selectDate?.format ||
                     currWidgetsDetails?.options?.validation?.format ||
-                    "MM/dd/yyyy"
+                    "dd/MM/yyyy"
                   }
                   portalId="root-portal"
                 />
               </div>
               {/* Format */}
-              <span className="mt-1 text-gray-300 uppercase">
-                {currWidgetsDetails?.options?.validation?.format}
+              <span className="mt-1 text-gray-500">
+                {currWidgetsDetails?.options?.validation?.format
+                  ?.toLowerCase()
+                  .replace("yyyy", "aaaa")}
               </span>
             </div>
             {/* hint */}
@@ -1951,9 +1954,14 @@ function WidgetsValueModal(props) {
   };
   //function is used to execute the finish button functionality
   const handleFinish = () => {
-    props?.finishDocument();
     dispatch(setIsShowModal({}));
+    props?.finishDocument();
   };
+  // A confirmação aparece na tela do documento, já com o último campo gravado.
+  useEffect(() => {
+    if (isFinish) handleFinish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFinish]);
 
   useEffect(() => {
     if (!isSave) {
@@ -2013,14 +2021,9 @@ function WidgetsValueModal(props) {
   };
 
   const formatWidgetName = (widgetName) => {
-    if (!widgetName) return widgetTypeTranslation;
-
-    const parts = widgetName.split("-");
-    const [first] = parts;
-    const lastWord = parts.length > 1 ? `-${parts[parts.length - 1]}` : "";
-
-    return currWidgetsDetails?.type === first
-      ? `${first}${lastWord}`
+    const tipo = currWidgetsDetails?.type;
+    return !widgetName || widgetName.split("-")[0] === tipo
+      ? nomeCampo(t, tipo)
       : widgetName;
   };
   return (
@@ -2036,35 +2039,7 @@ function WidgetsValueModal(props) {
               <Loader />
             </div>
           )}
-          {isFinish ? (
-            <>
-              <div className="p-1 mt-3">
-                <span className="text-base text-base-content">
-                  {
-                        t("finish-mssg")
-                  }
-                </span>
-              </div>
-              <div className="flex gap-3 items-center mt-4">
-                <button
-                  type="button"
-                  className="op-btn op-btn-primary op-btn-sm px-4"
-                  onClick={() => handleFinish()}
-                >
-                  {
-                        t("finish")
-                  }
-                </button>
-                <button
-                  type="button"
-                  className="op-btn op-btn-secondary op-btn-sm px-[18px]"
-                  onClick={() => dispatch(setIsShowModal({}))}
-                >
-                  {t("review")}
-                </button>
-              </div>
-            </>
-          ) : (
+          {isFinish ? null : (
             <>
               <div>
                 <div className="relative inline-block">

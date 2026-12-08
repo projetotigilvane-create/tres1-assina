@@ -1,12 +1,11 @@
+import Codigo from "../tres1/Codigo";
 import { useEffect, useState } from "react";
 import Parse from "parse";
 import { useDispatch } from "react-redux";
 import axios from "axios";
 import { NavLink, useNavigate, useLocation } from "react-router";
 import ModalUi from "../primitives/ModalUi";
-import {
-  emailRegex,
-} from "../constant/const";
+import { emailRegex } from "../constant/const";
 import Alert from "../primitives/Alert";
 import { appInfo } from "../constant/appinfo";
 import { fetchAppInfo } from "../redux/reducers/infoReducer";
@@ -22,8 +21,7 @@ import SelectLanguage from "../components/pdf/SelectLanguage";
 import useOtpLockout, { recordOtpLockout } from "../hook/useOtpLockout";
 
 function Login() {
-  const appName =
-    "OpenSign™";
+  const appName = "Tres1 Assina";
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,7 +36,7 @@ function Login() {
     thirdpartyLoader: false,
     contactBookOtp: "",
     contactBookOtpError: "",
-    contactBookOtpVerified: false,
+    contactBookOtpVerified: false
   });
   const contactBookOtpLocked = useOtpLockout(state.email);
   const [userDetails, setUserDetails] = useState({
@@ -56,7 +54,6 @@ function Login() {
   const handleUserExist = async () => {
     checkUserExt();
   };
-
 
   const setLocalVar = (user) => {
     localStorage.setItem("accesstoken", user.sessionToken);
@@ -83,9 +80,7 @@ function Login() {
     const app = await getAppLogo();
     if (app?.error === "invalid_json") {
       setErrMsg(t("server-down", { appName: appName }));
-    } else if (
-      app?.user === "not_exist"
-    ) {
+    } else if (app?.user === "not_exist") {
       navigate("/addadmin");
     }
     if (app?.logo) {
@@ -107,10 +102,9 @@ function Login() {
     setState({ ...state, [name]: value });
   };
 
-  const handleLogin = async (
-  ) => {
-    const email = state?.email
-    const password = state?.password
+  const handleLogin = async () => {
+    const email = state?.email;
+    const password = state?.password;
 
     if (!email || !password) {
       return;
@@ -270,7 +264,7 @@ function Login() {
               localStorage.setItem("PageLanding", menu.pageId);
               localStorage.setItem("defaultmenuid", menu.menuId);
               localStorage.setItem("pageType", menu.pageType);
-                navigate(redirectUrl);
+              navigate(redirectUrl);
             } else {
               showToast("danger", t("role-not-found"));
               logOutUser();
@@ -284,8 +278,8 @@ function Login() {
           logOutUser();
         }
       } catch (error) {
-        console.error("err in fetching extUser", err);
-        showToast("danger", `${err.message}`);
+        console.error("err in fetching extUser", error);
+        showToast("danger", `${error.message}`);
         const payload = { sessionToken: _user.sessionToken };
         handleSubmitbtn(payload);
       } finally {
@@ -330,7 +324,7 @@ function Login() {
             localStorage.setItem("PageLanding", menu.pageId);
             localStorage.setItem("defaultmenuid", menu.menuId);
             localStorage.setItem("pageType", menu.pageType);
-              navigate(redirectUrl);
+            navigate(redirectUrl);
           } else {
             setState({ ...state, loading: false });
             logOutUser();
@@ -352,7 +346,6 @@ function Login() {
   const togglePasswordVisibility = () => {
     setState({ ...state, passwordVisible: !state.passwordVisible });
   };
-
 
   const handleSubmitbtn = async (e) => {
     e.preventDefault();
@@ -467,8 +460,8 @@ function Login() {
             localStorage.setItem("PageLanding", menu.pageId);
             localStorage.setItem("defaultmenuid", menu.menuId);
             localStorage.setItem("pageType", menu.pageType);
-              setState({ ...state, loading: false });
-              navigate(redirectUrl);
+            setState({ ...state, loading: false });
+            navigate(redirectUrl);
           } else {
             setState({ ...state, loading: false });
             setIsModal(true);
@@ -478,8 +471,8 @@ function Login() {
           logOutUser();
         }
       } else {
-          showToast("danger", t("user-not-found"));
-          logOutUser();
+        showToast("danger", t("user-not-found"));
+        logOutUser();
       }
     } catch (error) {
       console.error("Error during login flow", error);
@@ -506,63 +499,29 @@ function Login() {
           <div className="os-login-shell">
             <aside className="os-login-rail" aria-hidden="true">
               <div className="os-rail-copy">
-                <h2>
-                  <span>{t("sign-documents")}</span>
-                  <span>{t("securely-simply")}</span>
-                </h2>
+                <h2>{t("login-hero-title")}</h2>
                 <p>{t("login-hero-description")}</p>
               </div>
-              <div className="os-signing-art" aria-hidden="true">
-                <div className="os-signing-orbit" />
-                <div className="os-signing-back-page" />
-                <div className="os-signing-document">
-                  <span className="os-document-line os-document-line-short" />
-                  <span className="os-document-line os-document-line-medium" />
-                  <span className="os-document-line" />
-                  <span className="os-document-line" />
-                  <span className="os-document-line os-document-line-medium" />
-                  <svg
-                    className="os-document-signature"
-                    viewBox="0 0 160 46"
-                    fill="none"
-                  >
-                    <path
-                      d="M8 34c15-3 18-21 25-22 8-1-5 26 2 27 7 1 17-29 22-27 4 2-9 26-2 27 6 1 15-19 21-20 5-1-3 15 3 17 7 2 16-13 24-13 6 0 7 7 15 7 8 0 15-7 24-7"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </div>
-                <div className="os-signing-pen" />
-                <div className="os-signing-shield">
-                  <svg viewBox="0 0 64 72" fill="none">
-                    <path
-                      d="M32 4 57 13v20c0 16-10 27-25 35C17 60 7 49 7 33V13L32 4Z"
-                      fill="#2F6FDE"
-                      stroke="#A9D0FF"
-                      strokeWidth="4"
-                    />
-                    <rect
-                      x="23"
-                      y="31"
-                      width="18"
-                      height="15"
-                      rx="3"
-                      fill="white"
-                    />
-                    <path
-                      d="M27 31v-5a5 5 0 0 1 10 0v5"
-                      stroke="white"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="32" cy="38" r="2" fill="#2F6FDE" />
-                  </svg>
-                </div>
-                <div className="os-signing-check">
-                  <i className="fa-solid fa-check" />
-                </div>
+              <img
+                className="os-rail-art"
+                src="/marca/contrato.svg"
+                alt=""
+              />
+              <div className="os-maker">
+                <video
+                  src="/site/raposa.mp4"
+                  poster="/site/raposa.jpg"
+                  autoPlay={
+                    !window.matchMedia("(prefers-reduced-motion: reduce)")
+                      .matches
+                  }
+                  muted
+                  playsInline
+                />
+                <span>
+                  <b>Tres1</b>
+                  Sistemas que trabalham por você
+                </span>
               </div>
             </aside>
             <div
@@ -604,54 +563,45 @@ function Login() {
                             onInput={(e) => e.target.setCustomValidity("")}
                           />
                           <hr className="my-1 border-none" />
-                              <label
-                                className="block text-xs"
-                                htmlFor="password"
-                              >
-                                {t("password")}
-                              </label>
-                              <div className="relative">
-                                <input
-                                  id="password"
-                                  type={
-                                    state.passwordVisible ? "text" : "password"
-                                  }
-                                  className="op-input op-input-bordered op-input-sm hover:border-base-content w-full text-xs"
-                                  name="password"
-                                  value={state.password}
-                                  autoComplete="current-password"
-                                  onChange={handleChange}
-                                  onInvalid={(e) =>
-                                    e.target.setCustomValidity(
-                                      t("input-required")
-                                    )
-                                  }
-                                  onInput={(e) =>
-                                    e.target.setCustomValidity("")
-                                  }
-                                  required
-                                />
-                                <button
-                                  type="button"
-                                  aria-label={t("toggle-password-visibility")}
-                                  className="absolute top-[50%] right-[10px] flex min-h-[44px] min-w-[44px] -translate-y-[50%] items-center justify-center border-0 bg-transparent p-0 text-base-content"
-                                  onClick={togglePasswordVisibility}
-                                >
-                                  {state.passwordVisible ? (
-                                    <i className="fa-light fa-eye-slash text-xs pb-1" /> // Close eye icon
-                                  ) : (
-                                    <i className="fa-light fa-eye text-xs pb-1 " /> // Open eye icon
-                                  )}
-                                </button>
-                              </div>
-                            <div className="relative mt-1">
-                              <NavLink
-                                to="/forgetpassword"
-                                className="text-[13px] op-link op-link-primary underline-offset-1 ml-1"
-                              >
-                                {t("forgot-password")}?
-                              </NavLink>
-                            </div>
+                          <label className="block text-xs" htmlFor="password">
+                            {t("password")}
+                          </label>
+                          <div className="relative">
+                            <input
+                              id="password"
+                              type={state.passwordVisible ? "text" : "password"}
+                              className="op-input op-input-bordered op-input-sm hover:border-base-content w-full text-xs"
+                              name="password"
+                              value={state.password}
+                              autoComplete="current-password"
+                              onChange={handleChange}
+                              onInvalid={(e) =>
+                                e.target.setCustomValidity(t("input-required"))
+                              }
+                              onInput={(e) => e.target.setCustomValidity("")}
+                              required
+                            />
+                            <button
+                              type="button"
+                              aria-label={t("toggle-password-visibility")}
+                              className="absolute top-[50%] right-[10px] flex min-h-[44px] min-w-[44px] -translate-y-[50%] items-center justify-center border-0 bg-transparent p-0 text-base-content"
+                              onClick={togglePasswordVisibility}
+                            >
+                              {state.passwordVisible ? (
+                                <i className="fa-light fa-eye-slash text-xs pb-1" /> // Close eye icon
+                              ) : (
+                                <i className="fa-light fa-eye text-xs pb-1 " /> // Open eye icon
+                              )}
+                            </button>
+                          </div>
+                          <div className="relative mt-1">
+                            <NavLink
+                              to="/forgetpassword"
+                              className="text-[13px] op-link op-link-primary underline-offset-1 ml-1"
+                            >
+                              {t("forgot-password")}?
+                            </NavLink>
+                          </div>
                           <div className="os-login-actions text-center text-xs font-bold">
                             <button
                               type="submit"
@@ -663,6 +613,18 @@ function Login() {
                           </div>
                         </div>
                       </fieldset>
+                      <p className="mt-5 text-center">
+                        Ainda não tem conta?{" "}
+                        <NavLink
+                          to="/cadastro"
+                          className="font-bold underline underline-offset-4"
+                        >
+                          Criar conta grátis
+                        </NavLink>
+                      </p>
+                      <p className="mt-3 text-center">
+                        <Codigo />
+                      </p>
                     </form>
                   </div>
                 </div>

@@ -38,6 +38,10 @@ const UpdateExistUserAdmin = lazyWithRetry(
   () => import("./pages/UpdateExistUserAdmin")
 );
 const Preferences = lazyWithRetry(() => import("./pages/Preferences"));
+const Cadastro = lazyWithRetry(() => import("./tres1/Cadastro"));
+const MinhaConta = lazyWithRetry(() => import("./tres1/MinhaConta"));
+const Registro = lazyWithRetry(() => import("./tres1/Registro"));
+const Administracao = lazyWithRetry(() => import("./tres1/Administracao"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
 const VerifyDocument = lazyWithRetry(() => import("./pages/VerifyDocument"));
 const EmailBuilder = lazyWithRetry(() => import("./pages/EmailBuilder"));
@@ -102,6 +106,7 @@ function App() {
               path="/login/:base64url"
               element={<Lazy Page={GuestLogin} />}
             />
+            <Route path="/cadastro" element={<Lazy Page={Cadastro} />} />
             <Route path="/debugpdf" element={<Lazy Page={DebugPdf} />} />
               <Route
                 path="/forgetpassword"
@@ -123,6 +128,12 @@ function App() {
               <Route path="/report/:id" element={<Report />} />
               <Route path="/dashboard/:id" element={<Dashboard />} />
               <Route path="/profile" element={<Lazy Page={UserProfile} />} />
+              <Route path="/registro/:id" element={<Lazy Page={Registro} />} />
+              <Route path="/meu-plano" element={<Lazy Page={MinhaConta} />} />
+              <Route
+                path="/administracao"
+                element={<Lazy Page={Administracao} />}
+              />
               <Route path="/drive" element={<Lazy Page={Opensigndrive} />} />
               <Route path="/managesign" element={<Lazy Page={ManageSign} />} />
               <Route

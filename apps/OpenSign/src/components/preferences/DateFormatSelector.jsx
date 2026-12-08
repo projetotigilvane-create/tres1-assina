@@ -8,20 +8,7 @@ const DateFormatSelector = (props) => {
   const [selectedFormat, setSelectedFormat] = useState(props.dateFormat);
   const [is12Hour, setIs12Hour] = useState(props?.is12HourTime);
 
-  const dateFormats = [
-    "MM/DD/YYYY",
-    "MM-DD-YYYY",
-    "MM.DD.YYYY",
-    "DD/MM/YYYY",
-    "DD-MM-YYYY",
-    "DD.MM.YYYY",
-    "YYYY-MM-DD",
-    "MMM DD, YYYY",
-    "MMMM DD, YYYY",
-    "DD MMM, YYYY",
-    "DD MMMM, YYYY",
-    "DD-MMM-YYYY"
-  ];
+  const dateFormats = ["DD/MM/YYYY", "DD-MM-YYYY", "DD.MM.YYYY", "YYYY-MM-DD"];
 
   // Handle format change
   const handleFormatChange = (event) => {

@@ -1,3 +1,5 @@
+import Reenviar from "../../tres1/Reenviar";
+import Links from "../../tres1/Links";
 import React, { useState, useEffect, useRef } from "react";
 import pad from "../../assets/images/pad.svg";
 import recreatedoc from "../../assets/images/recreatedoc.png";
@@ -44,7 +46,7 @@ const DocumentsReport = (props) => {
   const titleRef = useRef(null);
   const titleElement = useElSize(titleRef);
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -319,6 +321,8 @@ const DocumentsReport = (props) => {
       handleURL(item, act);
     } else if (act.action === "delete") {
       setIsDeleteModal({ [item.objectId]: true });
+    } else if (act.action === "registro") {
+      navigate(`/registro/${item.objectId}`);
     } else if (act.action === "share") {
       handleShare(item);
     } else if (act.action === "revoke") {
@@ -538,7 +542,7 @@ const DocumentsReport = (props) => {
       : btoa(`${doc.objectId}/${userDetails.Email}`);
     const expireDate = doc.ExpiryDate.iso;
     const newDate = new Date(expireDate);
-    const localExpireDate = newDate.toLocaleDateString("en-US", {
+    const localExpireDate = newDate.toLocaleDateString("pt-BR", {
       day: "numeric",
       month: "long",
       year: "numeric"
@@ -570,7 +574,7 @@ const DocumentsReport = (props) => {
       : btoa(`${doc.objectId}/${userDetails.Email}`);
     const expireDate = doc.ExpiryDate.iso;
     const newDate = new Date(expireDate);
-    const localExpireDate = newDate.toLocaleDateString("en-US", {
+    const localExpireDate = newDate.toLocaleDateString("pt-BR", {
       day: "numeric",
       month: "long",
       year: "numeric"
@@ -600,135 +604,23 @@ const DocumentsReport = (props) => {
       }));
     }
   };
-  // `handleNextBtn` is used to open edit mail template screen in resend mail modal
-  // as well as replace variable with original one
-  const handleNextBtn = async (user, doc, skipVerification = false) => {
-    if (!skipVerification) {
-      const currentUser = Parse.User.current();
-      if (currentUser?.get("emailVerified") !== true) {
-        setPendingResend({ user, doc });
-        setIsEmailVerificationOpen(true);
-        return;
-      }
-    }
-
-    const userdata = {
-      Name: user?.signerPtr?.Name,
-      Email: user.email ? user?.email : user.signerPtr?.Email,
-      Phone: user?.signerPtr?.Phone,
-      objectId: user?.signerPtr?.objectId
-    };
-    setUserDetails(userdata);
-    const encodeBase64 = user.email
-      ? btoa(`${doc.objectId}/${user.email}`)
-      : btoa(
-          `${doc.objectId}/${user.signerPtr.Email}/${user.signerPtr.objectId}`
-        );
-    const expireDate = doc.ExpiryDate.iso;
-    const newDate = new Date(expireDate);
-    const localExpireDate = newDate.toLocaleDateString("en-US", {
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-    const signPdf = `${window.location.origin}/login/${encodeBase64}`;
-    const variables = {
-      document_title: doc.Name,
-      note: doc?.Note || "",
-      sender_name:
-        doc?.SenderName ||
-        doc.ExtUserPtr.Name,
-      sender_mail: doc?.SenderMail || doc.ExtUserPtr.Email,
-      sender_phone: doc.ExtUserPtr?.Phone || "",
-      receiver_name: user?.signerPtr?.Name || "",
-      receiver_email: user?.email ? user?.email : user?.signerPtr?.Email,
-      receiver_phone: user?.signerPtr?.Phone || "",
-      expiry_date: localExpireDate,
-      company_name: doc?.ExtUserPtr?.Company || "",
-      signing_url: signPdf
-    };
-
-    const subject =
-      doc?.RequestSubject ||
-      doc?.ExtUserPtr?.TenantId?.RequestSubject ||
-      `{{sender_name}} has requested you to sign "{{document_title}}"`;
-    const body =
-      doc?.RequestBody ||
-      doc?.ExtUserPtr?.TenantId?.RequestBody ||
-      `<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8' /></head><body><p>Hi {{receiver_name}},</p><br><p>We hope this email finds you well. {{sender_name}} has requested you to review and sign <b>"{{document_title}}"</b>.</p><p>Your signature is crucial to proceed with the next steps as it signifies your agreement and authorization.</p><br><p><a href='{{signing_url}}' rel='noopener noreferrer' target='_blank'>Sign here</a></p><br><br><p>If you have any questions or need further clarification regarding the document or the signing process,  please contact the sender.</p><br><p>Thanks</p><p> Team ${appName}</p><br></body> </html>`;
-    const res = replaceMailVaribles(subject, body, variables);
-    setMail((prev) => ({
-      ...prev,
-      subject: res.subject,
-      body: { basic: res.body, advanced: res.body }
-    }));
-    setEmailEditorType(
-      doc?.EmailEditorType?.request ||
-        doc?.ExtUserPtr?.EmailEditorType?.request ||
-        doc?.ExtUserPtr?.TenantId?.EmailEditorType?.request ||
-        "basic"
-    );
-    setIsNextStep({ [user.Id]: true });
-  };
-  const handleResendMail = utils.withSessionValidation(async (e, doc, user) => {
-    e.preventDefault();
-    setActLoader({ [user?.Id]: true });
-    const url = `${localStorage.getItem("baseUrl")}functions/sendmailv3`;
-    const headers = {
-      "Content-Type": "application/json",
-      "X-Parse-Application-Id": localStorage.getItem("parseAppId"),
-      sessionToken: localStorage.getItem("accesstoken")
-    };
-    let params = {
-      replyto: doc?.SenderMail || doc?.ExtUserPtr?.Email || "",
-      extUserId: doc?.ExtUserPtr?.objectId,
-      recipient: userDetails?.Email,
-      subject: mail.subject,
-      from:
-        doc?.SenderName ||
-        doc?.ExtUserPtr?.Email,
-      html: emailEditorType === "basic" ? mail.body.basic : mail.body.advanced
-    };
-    try {
-      const res = await axios.post(url, params, { headers: headers });
-      if (res?.data?.result?.status === "success") {
-        showAlert("success", t("mail-sent-alert"));
-        setIsResendMail({});
-      }
-      else {
-        setResendErrMail(t("something-went-wrong-mssg"));
-      }
-    } catch (err) {
-      console.error("sendmail error", err);
-      setResendErrMail(t("something-went-wrong-mssg"));
-    } finally {
-      setIsNextStep({});
-      setUserDetails({});
-      setActLoader({});
-    }
-  });
-  const fetchUserStatus = (user, doc) => {
-    const email = user.email ? user.email : user.signerPtr.Email;
-    const audit = doc?.AuditTrail?.find((x) => x.UserPtr.Email === email);
-
-    return (
-      <div className="flex flex-row gap-2 justify-center items-center">
-        <div className="flex justify-center items-center bg-base-300 text-base-content shadow-md op-card w-[65px] h-[32px] cursor-default">
-          {audit?.Activity ? audit?.Activity : "Awaited"}
-        </div>
-
-        <button
-          onClick={() => handleNextBtn(user, doc)}
-          className={
-            audit?.Activity !== "Signed"
-              ? "op-btn op-btn-primary op-btn-sm"
-              : " text-transparent cursor-default pointer-events-none"
-          }
-          disabled={audit?.Activity === "Signed"}
-        >
-          {audit?.Activity !== "Signed" && "Resend"}
-        </button>
-      </div>
+  // Depois de mudar o e-mail, a lista passa a mostrar a pessoa nova.
+  const trocarPessoa = (doc, antigo, novo) => {
+    const signerPtr = { ...novo, __type: "Object", className: "contracts_Contactbook" };
+    props.setList((lista) =>
+      lista.map((x) =>
+        x.objectId !== doc.objectId
+          ? x
+          : {
+              ...x,
+              Signers: x.Signers?.map((y) => (y.objectId === antigo ? signerPtr : y)),
+              Placeholders: x.Placeholders.map((y) =>
+                y.signerObjId === antigo
+                  ? { ...y, signerObjId: novo.objectId, signerPtr, email: y.email && novo.Email }
+                  : y
+              )
+            }
+      )
     );
   };
   // `handleQuickSendClose` is trigger when bulk send component trigger close event
@@ -913,7 +805,7 @@ const DocumentsReport = (props) => {
     if (pendingResend) {
       const { user, doc } = pendingResend;
       setPendingResend(null);
-      handleNextBtn(user, doc, true);
+      reenviar(user, doc);
       return;
     }
     if (pendingBulkSend) {
@@ -1052,54 +944,13 @@ const DocumentsReport = (props) => {
     }
   };
   //function show signer list and share link to share signUrl
-  const handleShareList = () => {
-    const shareLinkList = [];
-    let signerMail = signerList;
-    for (let i = 0; i < signerMail.length; i++) {
-      const objectId = signerMail[i].objectId;
-      const hostUrl = window.location.origin;
-      const sendMail = false;
-      //encode this url value `${documentId}/${signerMail[i].Email}/${objectId}` to base64 using `btoa` function
-      const encodeBase64 = btoa(
-        `${documentId}/${signerMail[i].Email}/${objectId}/${sendMail}`
-      );
-      let signPdf = `${hostUrl}/login/${encodeBase64}`;
-      shareLinkList.push({
-        signerEmail: signerMail[i].Email,
-        url: signPdf,
-      });
-    }
-    return shareLinkList.map((data, ind) => {
-      return (
-        <div
-          className="flex flex-row justify-between items-center mb-1"
-          key={ind}
-        >
-          {copied && <Alert type="success">{t("copied")}</Alert>}
-          <span className="w-[220px] md:w-[300px] whitespace-nowrap overflow-hidden text-ellipsis  ">
-            {data.signerEmail}
-          </span>
-          <div className="flex flex-row items-center gap-3 ">
-            <button
-              onClick={() => copytoclipboard(data.url)}
-              type="button"
-              className="flex flex-row items-center op-link op-link-primary"
-            >
-              <i className="fa-light fa-copy" />
-              <span className=" hidden md:block ml-1 ">{t("copy-link")}</span>
-            </button>
-            <ShareButton
-              title={t("sign-url")}
-              text={t("sign-url")}
-              url={data.url}
-            >
-              <i className="fa-light fa-share-from-square op-link op-link-secondary no-underline"></i>
-            </ShareButton>
-          </div>
-        </div>
-      );
-    });
-  };
+  const handleShareList = () => (
+    <Links
+      docId={documentId}
+      documento={templateDetails?.Name || "documento"}
+      pessoas={signerList}
+    />
+  );
   const handleRemovePrefill = (placeholders) => {
     const removePrefill = placeholders?.filter(
       (data) => data?.Role !== "prefill"
@@ -1708,107 +1559,18 @@ const DocumentsReport = (props) => {
                               {item?.Placeholders?.filter(
                                 (user) => user?.Role !== "prefill"
                               )?.map((user) => (
-                                <React.Fragment key={user.Id}>
-                                  {isNextStep[user.Id] && (
-                                    <div className="relative">
-                                      {actLoader[user.Id] && (
-                                        <div className="absolute w-full h-full flex justify-center items-center bg-black bg-opacity-30 z-[60]">
-                                          <Loader />
-                                        </div>
-                                      )}
-                                      <form
-                                        onSubmit={(e) =>
-                                          handleResendMail(e, item, user)
-                                        }
-                                        className="w-full flex flex-col gap-2 p-3 text-base-content relative"
-                                      >
-                                        <div className="absolute right-5 text-xs z-40">
-                                          <Tooltip
-                                            id={`${user.Id}_help`}
-                                            message={t("resend-mail-help")}
-                                          />
-                                        </div>
-                                        <div className="w-full flex flex-col gap-2 text-base-content relative">
-                                          <div>
-                                            <label
-                                              className="text-xs ml-1"
-                                              htmlFor="mailsubject"
-                                            >
-                                              {t("subject")}{" "}
-                                            </label>
-                                            <input
-                                              id="mailsubject"
-                                              className="op-input op-input-bordered op-input-sm hover:border-base-content w-full text-xs"
-                                              value={mail.subject}
-                                              onChange={(e) =>
-                                                handleSubjectChange(
-                                                  e.target.value,
-                                                  item
-                                                )
-                                              }
-                                              onInvalid={(e) =>
-                                                e.target.setCustomValidity(
-                                                  t("input-required")
-                                                )
-                                              }
-                                              onInput={(e) =>
-                                                e.target.setCustomValidity("")
-                                              }
-                                              required
-                                            />
-                                          </div>
-                                          <div>
-                                            <label
-                                              className="flex justify-between text-sm ml-1"
-                                              htmlFor="mailbody"
-                                            >
-                                              <span>{t("body")} </span>
-                                              <button
-                                                className="op-link op-link-primary"
-                                                onClick={(e) => handleSwitch(e)}
-                                              >
-                                                {emailEditorType === "basic"
-                                                  ? t("switch-to-advanced")
-                                                  : t("switch-to-basic")}
-                                              </button>
-                                            </label>
-                                            <EmailEditor
-                                              type={emailEditorType}
-                                              values={mail.body || ""}
-                                              onChange={(value, type) =>
-                                                handlebodyChange(
-                                                  value,
-                                                  item,
-                                                  type
-                                                )
-                                              }
-                                              smallscreen
-                                            />
-                                          </div>
-                                        </div>
-                                          <button
-                                            type="submit"
-                                            className="op-btn op-btn-primary"
-                                          >
-                                            {t("resend")}
-                                          </button>
-                                      </form>
-                                    </div>
-                                  )}
-                                  {Object?.keys(isNextStep) <= 0 && (
-                                    <div className="flex justify-between items-center gap-2 my-2 px-3">
-                                      <div className="text-base-content">
-                                        {user?.signerPtr?.Name || "-"}{" "}
-                                        {`<${
-                                          user?.email
-                                            ? user.email
-                                            : user.signerPtr.Email
-                                        }>`}
-                                      </div>
-                                      <>{fetchUserStatus(user, item)}</>
-                                    </div>
-                                  )}
-                                </React.Fragment>
+                                <Reenviar
+                                  key={user.Id}
+                                  doc={item}
+                                  pessoa={user}
+                                  aoTrocar={(antigo, novo) =>
+                                    trocarPessoa(item, antigo, novo)
+                                  }
+                                  aoEnviar={(msg) => {
+                                    setIsResendMail({});
+                                    showAlert("success", msg);
+                                  }}
+                                />
                               ))}
                             </div>
                         </ModalUi>

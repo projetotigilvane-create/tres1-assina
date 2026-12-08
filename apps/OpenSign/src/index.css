@@ -1,3 +1,4 @@
+@import "./fontes.css";
 @import "./assets/fonts.css";
 
 @tailwind base;
@@ -5,26 +6,26 @@
 @tailwind utilities;
 
 :root {
-  --os-stage: #16275c;
-  --os-stage-deep: #0d193d;
-  --os-stage-soft: #263b78;
-  --os-paper: #f7f9fc;
-  --os-paper-soft: #edf2f8;
-  --os-paper-deep: #d8e2ee;
-  --os-ink: #142942;
-  --os-ink-muted: #586d86;
-  --os-ink-faint: #8da0b5;
-  --os-blue: #2f6fde;
-  --os-blue-deep: #2459b7;
-  --os-red: #e0a030;
-  --os-red-deep: #b47b18;
-  --os-red-soft: #f0c36f;
+  --os-stage: #14346b;
+  --os-stage-deep: #0d2449;
+  --os-stage-soft: #2f66b5;
+  --os-paper: #ffffff;
+  --os-paper-soft: #eef6ff;
+  --os-paper-deep: #cfe0f5;
+  --os-ink: #14305c;
+  --os-ink-muted: #4c6186;
+  --os-ink-faint: #7d90b0;
+  --os-blue: #2f66b5;
+  --os-blue-deep: #1d4688;
+  --os-red: #f56806;
+  --os-red-deep: #b54400;
+  --os-red-soft: #ff9a52;
   --os-line: rgba(247, 249, 252, 0.16);
-  --os-line-dark: rgba(20, 41, 66, 0.15);
+  --os-line-dark: rgba(20, 52, 107, 0.16);
   --os-radius: 16px;
   --os-shadow: 0 26px 70px rgba(6, 22, 47, 0.14);
-  --os-font-display: "Bricolage Grotesque", "Helvetica Neue", sans-serif;
-  --os-font-body: "DM Sans", "Helvetica Neue", sans-serif;
+  --os-font-display: "Gabarito", "Helvetica Neue", sans-serif;
+  --os-font-body: "Figtree", "Helvetica Neue", sans-serif;
   --os-enamel: var(--os-stage);
   --os-enamel-deep: var(--os-stage-deep);
   --os-enamel-soft: var(--os-stage-soft);
@@ -195,227 +196,59 @@ textarea:focus-visible {
 }
 
 .os-login-rail {
-  position: relative;
-  align-self: start;
   height: 100vh;
-  min-height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: clamp(2rem, 5vw, 5rem);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(47, 111, 222, 0.48) 0 9rem,
-      transparent 9.1rem
-    ),
-    radial-gradient(
-      circle at 0% 100%,
-      rgba(47, 111, 222, 0.42) 0 13rem,
-      transparent 13.1rem
-    ),
-    linear-gradient(145deg, #102954 0%, #0c2047 52%, #102b5d 100%);
-  color: #f7f9fc;
-}
-
-.os-login-rail::before,
-.os-login-rail::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  border-radius: 50%;
-  background: rgba(47, 111, 222, 0.12);
-}
-
-.os-login-rail::before {
-  width: 19rem;
-  height: 19rem;
-  right: -11rem;
-  top: -13rem;
-}
-
-.os-login-rail::after {
-  width: 31rem;
-  height: 31rem;
-  left: -18rem;
-  bottom: -19rem;
-}
-
-.os-rail-copy {
-  position: relative;
-  z-index: 2;
-  max-width: 35rem;
-  margin: clamp(2rem, 7vh, 5rem) 0 0;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(2rem, 4vw, 4rem);
+  background: #eef6ff;
+  color: #14346b;
 }
 
 .os-rail-copy h2 {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05em;
-  max-width: 13ch;
+  max-width: 17ch;
   margin: 0;
   font-family: var(--os-font-display);
-  font-size: clamp(2.7rem, 4vw, 4.4rem);
+  font-size: clamp(2rem, 3.3vw, 3.2rem);
   font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-}
-
-.os-rail-copy h2 span:last-child {
-  color: #69aaff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .os-rail-copy p {
-  max-width: 31ch;
-  margin: 1.35rem 0 0;
-  color: rgba(239, 245, 255, 0.82);
-  font-size: clamp(1rem, 1.3vw, 1.2rem);
-  line-height: 1.55;
-}
-
-.os-signing-art {
-  position: absolute;
-  z-index: 1;
-  width: min(57%, 25rem);
-  height: min(50vh, 23rem);
-  min-height: 17rem;
-  left: 64%;
-  bottom: 5%;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
-
-.os-signing-orbit {
-  position: absolute;
-  inset: 15% 2% 10%;
-  border: 1px solid rgba(89, 156, 255, 0.58);
-  border-radius: 50%;
-  transform: rotate(-24deg);
-}
-
-.os-signing-orbit::before,
-.os-signing-orbit::after {
-  content: "";
-  position: absolute;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: #53a6ff;
-  box-shadow: 0 0 1.1rem rgba(83, 166, 255, 0.75);
-}
-
-.os-signing-orbit::before {
-  top: 2%;
-  right: 8%;
-}
-
-.os-signing-orbit::after {
-  bottom: 3%;
-  left: 7%;
-}
-
-.os-signing-back-page {
-  position: absolute;
-  width: 44%;
-  height: 76%;
-  top: 12%;
-  left: 34%;
-  border-radius: 1rem;
-  background: linear-gradient(150deg, #1c5bad, #163f84);
-  box-shadow: 0 1.2rem 3rem rgba(0, 8, 28, 0.28);
-  transform: rotate(5deg);
-}
-
-.os-signing-document {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  width: 48%;
-  height: 82%;
-  top: 7%;
-  left: 25%;
-  padding: 2rem 1.5rem;
-  border-radius: 0.9rem;
-  background: linear-gradient(150deg, #fff 0%, #f4f8ff 100%);
-  box-shadow: 0 1.2rem 2.5rem rgba(0, 8, 28, 0.28);
-  transform: rotate(-4deg);
-}
-
-.os-document-line {
-  display: block;
-  width: 100%;
-  height: 0.58rem;
-  border-radius: 99px;
-  background: #dce7f7;
-}
-
-.os-document-line-short {
-  width: 55%;
-  background: #a8c9f4;
-}
-
-.os-document-line-medium {
-  width: 82%;
-}
-
-.os-document-signature {
-  width: 76%;
-  height: 3.2rem;
-  margin-top: auto;
-  color: #153568;
-}
-
-.os-signing-pen {
-  position: absolute;
-  width: 0.75rem;
-  height: 10rem;
-  left: 18%;
-  top: 32%;
-  border: 2px solid #82bbff;
-  border-radius: 99px;
-  background: linear-gradient(
-    90deg,
-    #1b6dcc 0 35%,
-    #50a1fa 36% 75%,
-    #1761b7 76%
-  );
-  box-shadow: 0 0.8rem 1.2rem rgba(0, 8, 28, 0.28);
-  transform: rotate(-24deg);
-}
-
-.os-signing-pen::before {
-  content: "";
-  position: absolute;
-  left: 0.08rem;
-  bottom: -0.75rem;
-  border-right: 0.22rem solid transparent;
-  border-left: 0.22rem solid transparent;
-  border-top: 0.75rem solid #90c6ff;
-}
-
-.os-signing-shield {
-  position: absolute;
-  width: 5rem;
-  top: 5%;
-  right: 12%;
-  filter: drop-shadow(0 0.6rem 0.8rem rgba(0, 8, 28, 0.28));
-  transform: rotate(5deg);
-}
-
-.os-signing-check {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 2.65rem;
-  height: 2.65rem;
-  right: 17%;
-  bottom: 18%;
-  border-radius: 50%;
-  background: #18b99b;
-  color: #fff;
+  max-width: 38ch;
+  margin: 1rem 0 0;
+  color: #4c6186;
   font-size: 1.1rem;
-  box-shadow: 0 0.5rem 1rem rgba(0, 8, 28, 0.2);
+}
+
+.os-rail-art {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+
+.os-maker {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: #4c6186;
+  font-size: 0.95rem;
+}
+
+.os-maker video {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 0.8rem;
+}
+
+.os-maker b {
+  display: block;
+  color: #14346b;
 }
 
 .os-login-panel {
@@ -445,8 +278,8 @@ textarea:focus-visible {
 }
 
 .os-login-brandbar img {
-  max-width: 12rem;
-  max-height: 2.75rem;
+  height: 6.5rem;
+  max-width: 100%;
   object-fit: contain;
   object-position: left center;
 }
@@ -480,10 +313,10 @@ textarea:focus-visible {
 
 .os-login-fields {
   padding: 1.5rem;
-  border: 1px solid rgba(20, 41, 66, 0.09);
+  border: 1px solid rgba(20, 52, 107, 0.09);
   border-radius: 1.1rem;
   background: #fff;
-  box-shadow: 0 1rem 2.5rem rgba(20, 41, 66, 0.09);
+  box-shadow: 0 1rem 2.5rem rgba(20, 52, 107, 0.09);
 }
 
 .os-login-fields label {
@@ -498,9 +331,9 @@ textarea:focus-visible {
 .os-login-fields .op-input,
 .os-login-modal .op-input {
   min-height: 3.6rem;
-  border: 1px solid rgba(20, 41, 66, 0.12);
+  border: 1px solid rgba(20, 52, 107, 0.12);
   border-radius: 0.8rem;
-  background: #f7f9fc;
+  background: var(--os-paper);
   color: var(--os-ink);
   font-size: 0.95rem;
 }
@@ -508,7 +341,7 @@ textarea:focus-visible {
 .os-login-fields .op-input:hover,
 .os-login-fields .op-input:focus {
   border-color: var(--os-blue);
-  box-shadow: 0 0 0 3px rgba(47, 111, 222, 0.14);
+  box-shadow: 0 0 0 3px rgba(245, 104, 6, 0.16);
 }
 
 .os-login-form-column [role="tablist"] {
@@ -516,10 +349,10 @@ textarea:focus-visible {
   max-width: 22rem;
   margin: 0 auto 1rem;
   padding: 0.35rem;
-  border: 1px solid rgba(20, 41, 66, 0.08);
+  border: 1px solid rgba(20, 52, 107, 0.08);
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 0.3rem 1.2rem rgba(20, 41, 66, 0.08);
+  box-shadow: 0 0.3rem 1.2rem rgba(20, 52, 107, 0.08);
 }
 
 .os-login-form-column [role="tab"] {
@@ -539,6 +372,10 @@ textarea:focus-visible {
 .os-login-form-column [role="tab"].op-bg-secondary {
   background: #103b7a;
   color: #fff;
+}
+
+.os-login-fields a {
+  color: var(--os-blue);
 }
 
 .os-login-actions {
@@ -570,12 +407,12 @@ textarea:focus-visible {
 }
 
 .os-login-actions .op-btn-primary {
-  background: linear-gradient(100deg, #174ea6 0%, #2369cb 100%);
-  color: #fff;
+  background: var(--os-red);
+  color: var(--os-ink);
 }
 
 .os-login-actions .op-btn-primary:hover {
-  background: var(--os-blue-deep);
+  background: var(--os-red-soft);
 }
 
 .os-login-actions .op-btn-accent {
@@ -863,7 +700,7 @@ textarea:focus-visible {
   padding: 0.625rem 0.75rem !important;
   gap: 0.75rem;
   border-radius: 0.65rem;
-  color: rgba(20, 41, 66, 0.74) !important;
+  color: rgba(20, 52, 107, 0.74) !important;
   transition:
     background 160ms ease,
     color 160ms ease,
@@ -901,7 +738,7 @@ textarea:focus-visible {
 }
 
 .os-sidebar .os-menu-link span:first-child,
-.os-sidebar .os-submenu-button span:first-child {
+.os-sidebar .os-submenu-button > span:first-child {
   color: var(--os-blue);
 }
 
@@ -1233,7 +1070,7 @@ html[data-theme="opensigndark"] .os-app-shell .os-sidebar {
   background: rgba(43, 96, 153, 0.2) !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  color: rgba(20, 41, 66, 0.42) !important;
+  color: rgba(20, 52, 107, 0.42) !important;
   cursor: progress !important;
   opacity: 1 !important;
   transform: none !important;
@@ -2228,7 +2065,7 @@ body > .op-modal .op-modal-box {
   min-height: calc(100vh - 1.5rem);
   gap: 0.75rem;
   padding: 0.75rem;
-  border: 1px solid rgba(20, 41, 66, 0.16);
+  border: 1px solid rgba(20, 52, 107, 0.16);
   border-radius: 1.25rem;
   /* background: var(--os-editor-frame) !important; */
   box-shadow: 0 24px 70px rgba(6, 22, 47, 0.14);
@@ -2239,7 +2076,7 @@ body > .op-modal .op-modal-box {
   width: auto;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(20, 41, 66, 0.12);
+  border: 1px solid rgba(20, 52, 107, 0.12);
   border-radius: 0.95rem;
   background: var(--os-paper) !important;
   animation: os-artboard-rail 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2248,7 +2085,7 @@ body > .op-modal .op-modal-box {
 .os-page-rail > div:first-child,
 .os-recipient-rail > div > div > div:first-child,
 .os-widget-dock {
-  border-color: rgba(20, 41, 66, 0.12) !important;
+  border-color: rgba(20, 52, 107, 0.12) !important;
 }
 
 .os-page-rail > div:first-child,
@@ -2424,7 +2261,7 @@ body > .op-modal .op-modal-box {
   flex: 0 0 23%;
   width: auto;
   min-width: 0;
-  border: 1px solid rgba(20, 41, 66, 0.12);
+  border: 1px solid rgba(20, 52, 107, 0.12);
   border-radius: 0.95rem;
   background: var(--os-paper) !important;
   animation: os-artboard-fade 560ms 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2863,23 +2700,6 @@ body > .op-modal .op-modal-box {
   }
 
   .os-login-rail {
-    height: auto;
-    min-height: 9rem;
-    padding: 1.25rem 1.5rem;
-  }
-
-  .os-rail-copy {
-    margin: 0;
-  }
-
-  .os-rail-copy h2 {
-    max-width: none;
-    font-size: clamp(1.8rem, 6vw, 2.5rem);
-    line-height: 1;
-  }
-
-  .os-rail-copy p,
-  .os-signing-art {
     display: none;
   }
 
@@ -2913,16 +2733,6 @@ body > .op-modal .op-modal-box {
 }
 
 @media (max-width: 540px) {
-  .os-login-rail {
-    min-height: 5.5rem;
-    padding: 0.75rem 1.25rem;
-  }
-
-  .os-rail-copy h2 {
-    font-size: clamp(1.6rem, 7vw, 2rem);
-    line-height: 1.05;
-  }
-
   .os-login-actions {
     grid-template-columns: 1fr;
   }
@@ -3176,4 +2986,25 @@ body > .op-modal .op-modal-box {
   .react-datepicker__navigation:hover {
     background-color: #4b5563 !important;
   }
+}
+
+#loginHeading {
+  font-size: clamp(1.9rem, 2.6vw, 2.5rem);
+}
+
+@media (max-height: 620px) {
+  .os-maker {
+    display: none;
+  }
+}
+
+[data-theme="opensigndark"] .os-shell-logo {
+  background: #fff !important;
+  border-radius: 0.5rem;
+  padding: 0 0.4rem !important;
+}
+
+[data-theme="opensigndark"] .os-sidebar .os-menu-link i,
+[data-theme="opensigndark"] .os-sidebar .os-submenu-button i {
+  color: #8fb6ee;
 }

@@ -37,8 +37,8 @@ export const RenderReportCell = ({
 }) => {
   const { t } = useTranslation();
   const appName =
-    "OpenSign™";
-  const drivename = appName === "OpenSign™" ? "OpenSign™" : "";
+    "Tres1 Assina";
+  const drivename = appName === "Tres1 Assina" ? "Tres1 Assina" : "";
   switch (col) {
     case "Sr.No":
       return (

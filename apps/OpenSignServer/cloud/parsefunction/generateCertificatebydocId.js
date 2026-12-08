@@ -4,7 +4,7 @@ import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
 import { PDFDocument } from 'pdf-lib';
 import fs from 'node:fs';
 import dotenv from 'dotenv';
-import GenerateCertificate from './pdf/GenerateCertificate.js';
+import GenerateCertificate from '../tres1/folha.js';
 import { getSecureUrl } from '../../Utils.js';
 import { parseUploadFile } from '../../utils/fileUtils.js';
 import { resolveDeploymentBrand } from '../../utils/brandContext.js';
@@ -71,7 +71,7 @@ export default async function generateCertificatebydocId(req) {
       //  `pdflibAddPlaceholder` is used to add code of only digital sign in certificate
       pdflibAddPlaceholder({
         pdfDoc: certificatePdf,
-        reason: `Digitally signed by ${eSignName}.`,
+        reason: `Folha de provas lacrada por ${eSignName}.`,
         location: 'n/a',
         name: eSignName,
         contactInfo: eSigncontact,

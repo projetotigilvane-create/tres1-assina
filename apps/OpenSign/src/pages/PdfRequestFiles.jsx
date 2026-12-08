@@ -7,10 +7,11 @@ import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import RenderAllPdfPage from "../components/pdf/RenderAllPdfPage";
 import Tour from "../primitives/Tour";
-import Confetti from "react-confetti";
+import Festa from "../tres1/Festa";
 import moment from "moment";
 import {
   setSaveSignCheckbox,
+  setIsShowModal,
   setMyInitial,
   setDefaultSignImg,
   resetWidgetState,
@@ -25,7 +26,7 @@ import {
   pdfNewWidthFun,
   signPdfFun,
   addDefaultSignatureImg,
-  replaceMailVaribles,
+  convidar,
   convertPdfArrayBuffer,
   contractUsers,
   contactBook,
@@ -45,7 +46,6 @@ import {
   defaultWidthHeight,
   addWidgetOptions,
   textWidget,
-  mailTemplate,
   updateDateWidgetsRes,
   widgetDataValue,
   getOriginalWH,
@@ -66,7 +66,10 @@ import DownloadPdfZip from "../primitives/DownloadPdfZip";
 import Loader from "../primitives/Loader";
 import PdfDeclineModal from "../primitives/PdfDeclineModal";
 import { serverUrl_fn } from "../constant/appinfo";
-import AgreementSign from "../components/pdf/AgreementSign";
+import Ciencia from "../tres1/Ciencia";
+import Guia, { faltam } from "../tres1/Guia";
+import Apontador from "../tres1/Apontador";
+import confirmar from "../tres1/confirmar";
 import WidgetComponent from "../components/pdf/WidgetComponent";
 import PlaceholderCopy from "../components/pdf/PlaceholderCopy";
 import TextFontSetting from "../components/pdf/TextFontSetting";
@@ -86,7 +89,7 @@ function PdfRequestFiles(
   const defaultSignImg = useSelector((state) => state.widget.defaultSignImg);
   const myInitial = useSelector((state) => state.widget.myInitial);
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const [pdfDetails, setPdfDetails] = useState([]);
   const [signedSigners, setSignedSigners] = useState([]);
   const [unsignedSigners, setUnSignedSigners] = useState([]);
@@ -913,110 +916,11 @@ function PdfRequestFiles(
       IsSendMail &&
       updatedDoc.updatedPdfDetails?.[0]?.SendinOrder === true
     ) {
-      const mailBody =
-            tenantMailTemplate?.body;
-      const mailSubject =
-            tenantMailTemplate?.subject;
-      const requestBody =
-        updatedDoc.updatedPdfDetails?.[0]?.RequestBody || mailBody;
-      const requestSubject =
-        updatedDoc.updatedPdfDetails?.[0]?.RequestSubject || mailSubject;
-      if (user) {
-        const addExtraDays = signedDocument?.TimeToCompleteDays || 15;
-        let expDate = expiryDate || signedDocument?.ExpiryDate?.iso;
-        if (!expiryDate) {
-          const d = new Date();
-          d.setDate(d.getDate() + addExtraDays);
-          expDate = d;
-        }
-        const newDate = new Date(expDate);
-        const localExpireDate = newDate.toLocaleDateString("en-US", {
-          day: "numeric",
-          month: "long",
-          year: "numeric"
-        });
-        let senderEmail =
-          signedDocument?.SenderMail || signedDocument?.ExtUserPtr?.Email;
-        let senderPhone = signedDocument?.ExtUserPtr?.Phone;
-        const senderName =
-          signedDocument?.SenderName ||
-          signedDocument?.ExtUserPtr?.Name;
-        const documentName = signedDocument?.Name;
+      if (user?.Email) {
         try {
-          const url = `${localStorage.getItem("baseUrl")}functions/sendmailv3`;
-          const headers = {
-            "Content-Type": "application/json",
-            "X-Parse-Application-Id": localStorage.getItem("parseAppId"),
-            sessionToken: localStorage.getItem("accesstoken")
-          };
-          const objectId = user?.objectId;
-          const hostUrl = window.location.origin;
-          let encodeBase64;
-          if (objectId) {
-            encodeBase64 = btoa(`${docId}/${user.Email}/${objectId}`);
-          } else {
-            encodeBase64 = btoa(`${docId}/${user.Email}`);
-          }
-          let signPdf =
-                `${hostUrl}/login/${encodeBase64}`;
-          const orgName = signedDocument?.ExtUserPtr?.Company
-            ? signedDocument?.ExtUserPtr?.Company
-            : "";
-          let replaceVar;
-          if (
-            requestBody &&
-            requestSubject
-          ) {
-            const replacedRequestBody = requestBody.replace(/"/g, "'");
-            const htmlReqBody =
-              "<html><head><meta http-equiv='Content-Type' content='text/html; charset=UTF-8' /></head><body>" +
-              replacedRequestBody +
-              "</body></html>";
-            const variables = {
-              document_title: documentName,
-              note: signedDocument?.Note,
-              sender_name: senderName,
-              sender_mail: senderEmail,
-              sender_phone: senderPhone,
-              receiver_name: user?.Name || "",
-              receiver_email: user.Email,
-              receiver_phone: user?.Phone || "",
-              expiry_date: localExpireDate,
-              company_name: orgName,
-              signing_url: signPdf
-            };
-            replaceVar = replaceMailVaribles(
-              requestSubject,
-              htmlReqBody,
-              variables
-            );
-          }
-          const mailparam = {
-            note: signedDocument?.Note || "",
-            senderName: senderName,
-            senderMail: senderEmail,
-            title: documentName,
-            organization: orgName,
-            localExpireDate: localExpireDate,
-            signingUrl: signPdf
-          };
-          const mailParams = {
-            replyto: senderEmail || "",
-            extUserId: effectiveExtUserId,
-            recipient: user.Email,
-            subject: replaceVar?.subject
-              ? replaceVar?.subject
-              : mailTemplate(mailparam).subject,
-            from:
-              signedDocument?.SenderName ||
-              senderEmail,
-            html: replaceVar?.body
-              ? replaceVar?.body
-              : mailTemplate(mailparam).body
-          };
-          await axios.post(url, mailParams, { headers: headers });
-        } catch (error) {
-          console.log("error", error);
+          await convidar(docId, user.Email);
+        } catch (e) {
+          console.error("convite:", e.message);
         }
       }
     }
@@ -1038,8 +942,19 @@ function PdfRequestFiles(
     }
   };
   const handleSignPdf = async () => {
+    const meus = signerPos?.find((x) => x.Id === uniqueId)?.placeHolder;
+    if (
+      !faltam(meus).length &&
+      !(await confirmar({
+        titulo: "Tem certeza que deseja assinar?",
+        texto: `Você vai assinar "${pdfDetails?.[0]?.Name}". Depois de confirmar, a assinatura não pode ser desfeita.`,
+        sim: "Sim, assinar",
+        nao: "Revisar"
+      }))
+    )
+      return;
     setIsUiLoading(true);
-      await embedWidgetsData();
+    await embedWidgetsData();
   };
 
   //function for save x and y position and show signature  tab on that position
@@ -1651,8 +1566,8 @@ function PdfRequestFiles(
         //`containerRect.top` The distance from the top of the viewport to the top of the element.
         const x = offset.x - containerRect.left;
         const y = offset.y - containerRect.top;
-        let getXPosition = signBtnPosition[0] ? x - signBtnPosition[0].xPos : x;
-        let getYPosition = signBtnPosition[0] ? y - signBtnPosition[0].yPos : y;
+        let getXPosition = x - (signBtnPosition[0]?.xPos || 0);
+        let getYPosition = y - (signBtnPosition[0]?.yPos || 0);
         // to avoid negative position values (half portion of widget should not be out of pdf container)
         if (getXPosition < 0) {
           getXPosition = 0;
@@ -1799,30 +1714,6 @@ function PdfRequestFiles(
       }
     }
   };
-  //function to get first widget and page number to assign currect signer and tour message
-  const showFirstWidget = () => {
-    if (!isReqSignTourDisabled) {
-      const getCurrentUserPlaceholder = signerPos?.find(
-        (x) => x.Id === uniqueId
-      );
-      const placeholder = getCurrentUserPlaceholder.placeHolder;
-      //checking minimum pagnumber of existing widgets and throw tour message on that page
-      const getPosition = placeholder.reduce(
-        (min, obj) => (obj.pageNumber < min.pageNumber ? obj : min),
-        placeholder[0]
-      );
-      const getWidgetId = getPosition.pos[0].key;
-      setUnSignedWidgetId(getWidgetId);
-      setPageNumber(getPosition.pageNumber);
-      let pagenumber = [];
-      for (let item of getCurrentUserPlaceholder.placeHolder) {
-        pagenumber.push(item.pageNumber);
-      }
-      // Sort the pagenumber in ascending order
-      const sortedPagenumber = [...pagenumber].sort((a, b) => a - b);
-      setShowSignPagenumber(sortedPagenumber);
-    }
-  };
   const RedirectNotice = () => {
     return !isredirectCanceled && redirectUrl ? (
       <div
@@ -1878,21 +1769,15 @@ function PdfRequestFiles(
                 !isCompleted?.isCertificate &&
                 !isDecline?.isDeclined &&
                   (
-                  <AgreementSign
-                    setIsAgree={setIsAgree}
-                    showFirstWidget={showFirstWidget}
+                  <Ciencia
+                    docId={pdfDetails?.[0]?.objectId}
+                    aoAceitar={() => {
+                      setIsReqSignTourDisabled(true);
+                      setIsAgree(true);
+                    }}
                   />
                 )}
-              {isCelebration && (
-                <div className="relative z-[1000]">
-                  <Confetti
-                    width={window.innerWidth}
-                    height={window.innerHeight}
-                    recycle={false} // Prevents confetti from repeating
-                    gravity={0.1} // Adjust the gravity to control the speed
-                  />
-                </div>
-              )}
+              {isCelebration && <Festa />}
               <div
                 style={{
                   pointerEvents:
@@ -1913,11 +1798,6 @@ function PdfRequestFiles(
                     <span className="text-[13px]">{t("loading-mssg")}</span>
                   </div>
                 )}
-                {!isReqSignTourDisabled &&
-                  isAgree &&
-                  signerObjectId &&
-                  !alreadySign &&
-                  requestSignTourFunction()}
                 <Tour
                   key={`tour-min-required-${minRequiredCount || 0}`}
                   showNumber={false}
@@ -1931,7 +1811,11 @@ function PdfRequestFiles(
                 {/* this modal is used to show decline alert */}
                 <PdfDeclineModal
                   show={isDecline.isDeclined}
-                  headMsg={t("document-declined")}
+                  headMsg={
+                    isDecline.currnt === "Sure"
+                      ? "Recusar documento"
+                      : t("document-declined")
+                  }
                   bodyMssg={
                     isDecline.currnt === "Sure"
                       ? t("decline-alert-1")
@@ -2315,6 +2199,28 @@ function PdfRequestFiles(
                 </div>
               </div>
             </div>
+          )}
+          {isAgree &&
+            currentSigner &&
+            !alreadySign &&
+            !isUiLoading &&
+            !isExpired &&
+            !isCompleted?.isCertificate &&
+            !isDecline?.isDeclined &&
+            !isShowModal[currWidgetsDetails?.key] && (
+              <Guia
+                lugares={signerPos?.find((x) => x.Id === uniqueId)?.placeHolder}
+                irPagina={setPageNumber}
+                abrir={(w) => {
+                  setPageNumber(w.pageNumber);
+                  setCurrWidgetsDetails(w);
+                  dispatch(setIsShowModal({ [w.key]: true }));
+                }}
+                concluir={handleSignPdf}
+              />
+            )}
+          {currentSigner && isShowModal[currWidgetsDetails?.key] && (
+            <Apontador lugar={currWidgetsDetails} />
           )}
           {currentSigner && isShowModal[currWidgetsDetails?.key] && (
             <WidgetsValueModal

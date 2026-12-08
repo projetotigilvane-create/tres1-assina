@@ -1,3 +1,4 @@
+import { nomeCampo } from "../../tres1/comum";
 import {
   useEffect,
   useState,
@@ -144,10 +145,9 @@ function PlaceholderType(props) {
 
   const formatWidgetName = () => {
     const widgetName = props?.pos?.options?.name;
-    const name = widgetName ? widgetName?.split(`-`) : ["-", "-", "-"];
-    const lastWord = name.length > 1 ? `-${name[name.length - 1]}` : "";
+    const tipo = props?.pos?.type;
     const title =
-      props?.pos?.type === name[0] ? `${name[0]}${lastWord}` : widgetName;
+      widgetName?.split("-")[0] === tipo ? nomeCampo(t, tipo) : widgetName;
     return defaultData || props?.pos?.options?.hint || title;
   };
   // Convert rendered line heights back to PDF units before growing the widget.
@@ -196,7 +196,7 @@ function PlaceholderType(props) {
       const format =
         props?.selectDate?.format ||
         props.pos?.options?.validation?.format ||
-        "MM/dd/yyyy";
+        "dd/MM/yyyy";
       const momentFormat = changeDateToMomentFormat(format);
       const updatedDate = moment(props?.startDate).format(momentFormat);
       setDate(updatedDate);
@@ -543,7 +543,7 @@ function PlaceholderType(props) {
               (response !== "today" && response) ||
               props?.selectDate?.format ||
               props.pos?.options?.validation?.format ||
-              "MM/dd/yyyy"}
+              "dd/MM/yyyy"}
           </span>
         </div>
       );

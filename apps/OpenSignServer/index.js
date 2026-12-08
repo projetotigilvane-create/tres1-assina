@@ -16,12 +16,15 @@ import { exec } from 'child_process';
 import { createTransport } from 'nodemailer';
 import { appName, cloudServerUrl, serverAppId, smtpenable, smtpsecure, useLocal } from './Utils.js';
 import { resolveDeploymentBrand } from './utils/brandContext.js';
+import { comTelas } from './utils/telas.js';
 import { SSOAuth } from './auth/authadapter.js';
 import runDbMigrations from './migrationdb/index.js';
 import { validateSignedLocalUrl } from './cloud/parsefunction/getSignedUrl.js';
 let fsAdapter;
 
-if (useLocal !== 'true') {
+if (process.env.ARQUIVOS_NO_BANCO === 'true') {
+  fsAdapter = undefined; // sem adaptador, o Parse guarda os arquivos no próprio MongoDB
+} else if (useLocal !== 'true') {
   try {
     // const spacesEndpoint = new AWS.Endpoint(process.env.DO_ENDPOINT);
     const spacesEndpoint = process.env.DO_ENDPOINT?.includes('http')
@@ -75,6 +78,7 @@ if (smtpenable) {
     const smtpPass = process.env.SMTP_PASS;
 
     if (smtpUser && smtpPass) {
+      transporterConfig.requireTLS = !smtpsecure;
       transporterConfig.auth = {
         user: process.env.SMTP_USERNAME ? process.env.SMTP_USERNAME : process.env.SMTP_USER_EMAIL,
         pass: smtpPass,
@@ -114,7 +118,7 @@ export const config = {
   maxLimit: 500,
   maxUploadSize: '100mb',
   masterKey: process.env.MASTER_KEY, //Add your master key here. Keep it secret!
-  masterKeyIps: ['0.0.0.0/0', '::/0'], // '::1'
+  masterKeyIps: ['127.0.0.1', '::1'], // só o próprio servidor
   serverURL: cloudServerUrl, // Don't forget to change to https if needed
   verifyUserEmails: false,
   publicServerURL: process.env.SERVER_URL || cloudServerUrl,
@@ -169,34 +173,19 @@ export const config = {
 // javascriptKey, restAPIKey, dotNetKey, clientKey
 
 export const app = express();
+// Quantos proxies confiáveis existem na frente do servidor (0 = nenhum).
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
 app.use(cors());
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 app.use(function (req, res, next) {
-  req.headers['x-real-ip'] = getUserIP(req);
+  // O IP vale como prova na assinatura e no limite do teste: não pode vir do visitante.
+  const daNuvem = process.env.IP_CABECALHO && req.headers[process.env.IP_CABECALHO];
+  req.headers['x-real-ip'] = (daNuvem || req.ip || '').replace(/^::ffff:/, '');
   let publicUrl = 'https://' + req?.get('host');
   req.headers['public_url'] = publicUrl;
   next();
 });
-function getUserIP(request) {
-  const cloudflareIp = request.headers['cf-connecting-ip'];
-  if (typeof cloudflareIp === 'string' && cloudflareIp.trim()) {
-    return cloudflareIp.trim();
-  }
-
-  const forwardedFor = request.headers['x-forwarded-for'];
-  if (typeof forwardedFor === 'string' && forwardedFor.trim()) {
-    return forwardedFor.split(',')[0].trim();
-  }
-
-  const realIp = request.headers['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) {
-    return realIp.trim();
-  }
-
-  return request.socket?.remoteAddress || '';
-}
-
 app.use(async function (req, res, next) {
   const isFilePath = req.path?.includes('/files/') || false;
   if (isFilePath && req.method.toLowerCase() === 'get') {
@@ -243,7 +232,7 @@ app.get('/', function (req, res) {
 
 if (!process.env.TESTING) {
   const port = process.env.PORT || 8080;
-  const httpServer = http.createServer(app);
+  const httpServer = http.createServer(process.env.TELAS ? comTelas(app, process.env.TELAS) : app);
   // Set the Keep-Alive and headers timeout to 100 seconds
   httpServer.keepAliveTimeout = 100000; // in milliseconds
   httpServer.headersTimeout = 100000; // in milliseconds

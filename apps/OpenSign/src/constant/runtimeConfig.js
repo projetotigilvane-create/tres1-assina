@@ -54,7 +54,7 @@ const googleTagManagerId = z
 export const OPEN_SIGN_RUNTIME_CONFIG = Object.freeze({
   schemaVersion: 1,
   brandKey: "opensign",
-  productName: "OpenSign™",
+  productName: "Tres1 Assina",
   metaDescription: "",
   environment: "production",
   region: "global",
@@ -84,22 +84,22 @@ export const OPEN_SIGN_RUNTIME_CONFIG = Object.freeze({
   },
   regionTargets: [],
   features: {
-    hostedSignup: true,
-    regionSelector: true,
-    appSwitcher: true,
-    publicProfiles: true,
-    embedding: true,
-    googleAuth: true,
-    dropbox: true,
-    passkeys: true,
-    sso: true,
-    openSignDocs: true,
-    openSignSocials: true,
+    hostedSignup: false,
+    regionSelector: false,
+    appSwitcher: false,
+    publicProfiles: false,
+    embedding: false,
+    googleAuth: false,
+    dropbox: false,
+    passkeys: false,
+    sso: false,
+    openSignDocs: false,
+    openSignSocials: false,
     trialHandoff: false
   },
   analytics: {
     gtmId: "",
-    googleTagIds: ["G-BHNNETZRTY", "AW-17487135887"]
+    googleTagIds: []
   },
   auth: {
     googleClientId: "",
@@ -352,8 +352,8 @@ const createRuntimeConfigSchema = (
       brandKey: withFallback(slug, "opensign").default("opensign"),
       productName: withFallback(
         z.string().trim().min(1).max(80),
-        "OpenSign™"
-      ).default("OpenSign™"),
+        "Tres1 Assina"
+      ).default("Tres1 Assina"),
       metaDescription: withFallback(z.string().trim().max(240), "").default(""),
       environment: withFallback(slug, "production").default("production"),
       region: withFallback(slug, "global").default("global"),

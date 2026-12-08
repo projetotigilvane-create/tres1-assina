@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import Menu from "./Menu";
 import Submenu from "./SubMenu";
-import SocialMedia from "../SocialMedia";
 import dp from "../../assets/images/dp.png";
-import sidebarList, { subSetting } from "../../json/menuJson";
+import Parse from "parse";
+import sidebarList, { menuDono, subSetting } from "../../json/menuJson";
 import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
@@ -59,6 +59,12 @@ const Sidebar = () => {
           return newItem;
         });
         setmenuList(newSidebarList);
+        // O servidor só responde a esta pergunta para o dono do sistema.
+        if (userRole === "contracts_Admin") {
+          Parse.Cloud.run("admsituacao")
+            .then(() => setmenuList([...newSidebarList, menuDono]))
+            .catch(() => {});
+        }
       }
     } catch (e) {
       console.error("Problem", e);
@@ -136,9 +142,6 @@ const Sidebar = () => {
           )}
         </ul>
       </nav>
-        <footer className="my-3 flex justify-center items-center text-[25px] text-base-content gap-3">
-          <SocialMedia />
-        </footer>
     </aside>
   );
 };

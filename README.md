@@ -1,3 +1,11 @@
+# Tres1 Assina
+
+Versão modificada do [OpenSign](https://github.com/OpenSignLabs/OpenSign), alterada pela Tres1 a partir de dezembro de 2026 e distribuída sob a mesma licença, AGPL-3.0 (arquivo `LICENSE`). Não é um produto oficial do OpenSign.
+
+Como instalar: [docs/NUVEM.md](docs/NUVEM.md). Abaixo, o texto original do projeto.
+
+---
+
 <h1 align="center"><a href='https://www.opensignlabs.com'><img src=https://github.com/OpenSignLabs/OpenSign/assets/5486116/e518cc9c-5de3-47da-950b-f93336b9f14e></a>
 </h1><div align="center">
 

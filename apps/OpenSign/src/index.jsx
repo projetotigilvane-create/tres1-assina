@@ -2,6 +2,8 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import "./styles/dark-theme-improvements.css";
 import App from "./App";
+import { registerLocale, setDefaultLocale } from "react-datepicker";
+import { ptBR } from "date-fns/locale/pt-BR";
 import { showUpgradeProgress, hideUpgradeProgress } from "./utils";
 import { Provider } from "react-redux";
 import { store } from "./redux/store";
@@ -18,6 +20,9 @@ import {
   initializeLocalQaIdentity,
   LOCAL_QA_APP_ID
 } from "./qa/localQaIdentity";
+
+registerLocale("pt-BR", ptBR);
+setDefaultLocale("pt-BR");
 
 if (
   import.meta.env.DEV &&

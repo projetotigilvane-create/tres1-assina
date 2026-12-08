@@ -76,7 +76,7 @@ const DatePicker = ({
         customInput={<CustomInput />}
         onChange={(date) => onChange(date)}
         dateFormat={
-          selectDate ? selectDate?.format : format ? format : "MM/dd/yyyy"
+          selectDate ? selectDate?.format : format ? format : "dd/MM/yyyy"
         }
         portalId="root-portal"
       />

@@ -1,0 +1,22 @@
+# Hospedagem no Render (plano grátis). Passo a passo: docs/NUVEM.md
+services:
+  - type: web
+    name: tres1-assina
+    runtime: node
+    plan: free
+    region: virginia
+    branch: nossa-versao
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      npm ci --prefix apps/OpenSign --include=dev --no-audit --no-fund &&
+      (cd apps/OpenSign && npx vite build) &&
+      npm ci --prefix apps/OpenSignServer --omit=dev --no-audit --no-fund
+    startCommand: cd apps/OpenSignServer && node --import ./nuvem.mjs index.js
+    healthCheckPath: /api/app/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: PORT
+        value: "8080"
+      - key: CONFIG
+        sync: false

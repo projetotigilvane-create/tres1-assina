@@ -1,9 +1,11 @@
+import { escritorioDoUsuario } from '../tres1/contas.js';
+import { randomUUID } from 'node:crypto';
 export default async function savecontact(request) {
   const name = request.params.name;
   const phone = request.params.phone;
   const requestemail = request.params?.email;
   const email = requestemail?.toLowerCase()?.replace(/\s/g, '');
-  const tenantId = request.params.tenantId;
+  const tenantId = await escritorioDoUsuario(request.user?.id);
   const company = request.params?.company;
   const jobTitle = request.params?.jobTitle;
 
@@ -43,11 +45,11 @@ export default async function savecontact(request) {
         _user.set('name', name);
         _user.set('username', email);
         _user.set('email', email);
-        _user.set('password', email);
+        _user.set('password', randomUUID());
         if (phone) {
           _user.set('phone', phone);
         }
-        const user = await _user.save();
+        const user = await _user.save(null, { useMasterKey: true });
         if (user) {
           contactQuery.set('CreatedBy', currentUserPtr);
           contactQuery.set('UserId', user);

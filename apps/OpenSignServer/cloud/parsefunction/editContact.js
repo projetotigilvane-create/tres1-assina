@@ -1,5 +1,8 @@
+import { escritorioDoUsuario } from '../tres1/contas.js';
+import { randomUUID } from 'node:crypto';
 export default async function editContact(request) {
-  const { contactId, name, email, phone, tenantId } = request.params;
+  const { contactId, name, email, phone } = request.params;
+  const tenantId = await escritorioDoUsuario(request.user?.id);
   const company = request.params?.company;
   const jobTitle = request.params?.jobTitle;
   if (!request?.user) {
@@ -36,23 +39,25 @@ export default async function editContact(request) {
       contactQuery.set('Email', email?.toLowerCase()?.replace(/\s/g, ''));
       contactQuery.set('UserRole', 'contracts_Guest');
       contactQuery.set('IsDeleted', false);
-      contactQuery.set('TenantId', {
-        __type: 'Pointer',
-        className: 'partners_Tenant',
-        objectId: tenantId,
-      });
+      if (tenantId) {
+        contactQuery.set('TenantId', {
+          __type: 'Pointer',
+          className: 'partners_Tenant',
+          objectId: tenantId,
+        });
+      }
       try {
         const _users = Parse.Object.extend('User');
         const _user = new _users();
         _user.set('name', name);
         _user.set('username', email?.toLowerCase()?.replace(/\s/g, ''));
         _user.set('email', email?.toLowerCase()?.replace(/\s/g, ''));
-        _user.set('password', email?.toLowerCase()?.replace(/\s/g, ''));
+        _user.set('password', randomUUID());
         if (phone) {
           _user.set('phone', phone);
         }
 
-        const user = await _user.save();
+        const user = await _user.save(null, { useMasterKey: true });
         if (user) {
           contactQuery.set('CreatedBy', createdBy);
           contactQuery.set('UserId', user);

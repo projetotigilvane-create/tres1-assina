@@ -1,3 +1,4 @@
+import { conferirArquivos } from '../tres1/arquivo.js';
 import { setDocumentCount } from '../../utils/CountUtils.js';
 
 export async function getOwnedDocumentFolder(folder, user, extUser) {
@@ -154,6 +155,7 @@ export default async function createDocumentFromApp(request) {
     const IsSendMail = doc.IsSendMail !== undefined ? doc.IsSendMail : true;
     docCls.set('IsSendMail', IsSendMail);
 
+    await conferirArquivos({ object: docCls, user: request.user });
     const docRes = await docCls.save(null, { useMasterKey: true });
 
     // update documentCount in Users and tenant account

@@ -9,6 +9,10 @@ import {
 
 const TITLE_MAP = {
   "/": "login",
+  "/cadastro": "Criar conta",
+  "/registro/:id": "Registro do documento",
+  "/meu-plano": "Meu plano",
+  "/administracao": "Administração",
   // Homelayout
   "/dashboard/35KBoSgoAK": "Dashboard",
   "/form/sHAnZphf69": "Sign Yourself",
@@ -72,7 +76,7 @@ export default function Title() {
     };
   }, []);
   const appName =
-    "OpenSign™";
+    "Tres1 Assina";
   const logo = localStorage.getItem("favicon");
   const { metaDescription, themeColor, backgroundColor } = getBrowserMetadata();
   const prefix = useMemo(

@@ -1,10 +1,7 @@
 import { useState } from "react";
 import ModalUi from "../../primitives/ModalUi";
-import { EmailBody } from "./EmailBody";
 import {
   contractDocument,
-  defaultMailBody,
-  defaultMailSubject,
   sendEmailToSigners
 } from "../../constant/Utils";
 import { useTranslation } from "react-i18next";
@@ -18,8 +15,6 @@ const statusMap = {
 function CustomizeMail(props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [isCustomize, setIsCustomize] = useState(false);
-  const [isReset, setIsReset] = useState(false);
   const [isLoader, setIsLoader] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [isEmailVerified, setIsEmailVerified] = useState(false);
@@ -51,20 +46,10 @@ function CustomizeMail(props) {
           );
           props?.setCurrUserId && props?.setCurrUserId(ownerDetails?.objectId);
         }
-        const customMail = {
-          body:
-            props?.emailEditorType === "basic"
-              ? props?.customizeMail?.body?.basic
-              : props?.customizeMail?.body?.advanced,
-          subject: props?.customizeMail?.subject
-        };
         //function is used to send email to signers for sign the document
         const mailRes = await sendEmailToSigners(
           documentData,
-          props?.signerList,
-          customMail,
-          props?.defaultMail,
-          isCustomize,
+          props?.signerList
         );
         if (mailRes?.status === "email-not-verified") {
           setNeedsVerification(true);
@@ -83,32 +68,6 @@ function CustomizeMail(props) {
     } finally {
       setIsLoader(false);
     }
-  };
-
-  const handleReset = () => {
-    setIsReset(true);
-    props?.setCustomizeMail({
-      subject: defaultMailSubject,
-      body: { basic: defaultMailBody, advanced: defaultMailBody }
-    });
-  };
-  const onChangeSubject = (value) => {
-    setIsReset(false);
-    props?.setCustomizeMail((prev) => ({ ...prev, subject: value }));
-  };
-
-  const onChangeBody = (newValue, changedType) => {
-    setIsReset(false);
-    props?.setCustomizeMail((prev) => ({
-      ...prev,
-      body: { ...prev.body, [changedType]: newValue }
-    }));
-  };
-  const handleSwitch = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const editor = props?.emailEditorType === "basic" ? "advanced" : "basic";
-    props.setEmailEditorType(editor);
   };
 
   return (
@@ -136,57 +95,14 @@ function CustomizeMail(props) {
                   {t("Email-verified-alert-1")}
                 </p>
               )}
-              {!isCustomize && <span>{t("placeholder-alert-3")}</span>}
-              {
-                  isCustomize && (
-                    <>
-                      <EmailBody
-                        requestBody={props?.customizeMail?.body}
-                        requestSubject={props?.customizeMail?.subject}
-                        onChangeBody={onChangeBody}
-                        onChangeSubject={onChangeSubject}
-                        isReset={isReset}
-                        handleSwitch={handleSwitch}
-                        emailEditorType={props.emailEditorType}
-                      />
-                      <div
-                        className="flex justify-end items-center gap-1 mt-2 op-link op-link-primary"
-                        onClick={() => handleReset()}
-                      >
-                        <span>{t("reset-to-default")}</span>
-                      </div>
-                    </>
-                  )
-              }
-              <div className="flex flex-row items-center gap-2 md:gap-6 mt-2">
-                <div className="flex flex-row gap-2">
-                  <button
-                    onClick={() => handleEmailSendToSigners()}
-                    disabled={isLoader}
-                    className="op-btn op-btn-primary font-[500] text-sm shadow"
-                  >
-                    {t("send")}
-                  </button>
-                  {isCustomize && (
-                    <button
-                      onClick={() => setIsCustomize(false)}
-                      className="op-btn op-btn-ghost font-[500] text-sm"
-                    >
-                      {t("close")}
-                    </button>
-                  )}
-                </div>
-                {
-                    !isCustomize && (
-                      <span
-                        className="op-link op-link-accent text-sm"
-                        onClick={() => setIsCustomize(true)}
-                      >
-                        {t("customize-email")}
-                      </span>
-                    )
-                }
-              </div>
+              <p className="mb-2">{t("placeholder-alert-3")}</p>
+              <button
+                onClick={() => handleEmailSendToSigners()}
+                disabled={isLoader}
+                className="op-btn op-btn-primary font-[500] text-sm shadow"
+              >
+                Enviar por e-mail
+              </button>
 
               <div className="flex justify-center items-center mt-3">
                 <span className="h-[1px] w-[20%] bg-[#ccc]"></span>

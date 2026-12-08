@@ -753,7 +753,7 @@ export const selectFormat = data => {
     case 'DD-MMM-YYYY':
       return 'dd-MMM-yyyy';
     default:
-      return 'MM/dd/yyyy';
+      return 'dd/MM/yyyy';
   }
 };
 
