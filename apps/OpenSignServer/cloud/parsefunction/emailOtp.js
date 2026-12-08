@@ -148,12 +148,15 @@ export async function checkEmailOtp(email, otp) {
   const collection = getCollection();
   const key = email.toLowerCase();
   const otpText = String(otp ?? '');
-  await limitar(`codigo-tentar:${key}`, 60, 86400, 'Muitas tentativas hoje. Tente de novo amanhã.');
+  let contada = false;
   for (;;) {
     const challenge = await getChallenge(collection, key, email);
     const now = Date.now();
     const attempts = getUnlockedAttempts(challenge, now);
     if (!challenge) return 'missing';
+    // Só conta tentativa de verdade: pedidos feitos durante a espera não gastam o dia da pessoa.
+    if (!contada) await limitar(`codigo-tentar:${key}`, 200, 86400, 'Muitas tentativas hoje. Tente de novo amanhã.');
+    contada = true;
 
     const matches =
       challenge.email === email && /^\d{6}$/.test(otpText) && Number(otpText) === challenge.code;

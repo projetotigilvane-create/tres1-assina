@@ -1,11 +1,13 @@
 import axios from 'axios';
 import { cloudServerUrl, serverAppId } from '../../Utils.js';
+import { ipDe, limitar } from '../tres1/base.js';
 import { antesDeEntrar } from '../tres1/contas.js';
 import { pessoaNoDocumento, registrar, trilhaDe } from '../tres1/trilha.js';
 import { checkEmailOtp, getOtpEmail } from './emailOtp.js';
 
 export default async function AuthLoginAsMail(request) {
   const email = getOtpEmail(request.params.email);
+  await limitar(`codigo-tentar-ip:${ipDe(request)}`, 40, 3600);
   const verification = await checkEmailOtp(email, request.params.otp);
   if (verification === 'missing') return 'user not found!';
   if (verification === 'invalid') return 'Invalid Otp';

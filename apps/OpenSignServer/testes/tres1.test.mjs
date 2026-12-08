@@ -736,6 +736,17 @@ test('campo travado vazio continua vazio, e o texto de quem assina cabe no campo
   assert.equal((await assinar(p, docId, sessao, campos('Rua das Flores, 123, Centro, perto da praça'))).status, 'success');
 });
 
+test('código: cinco erros fazem esperar, e insistir na espera não gasta o dia da pessoa', async () => {
+  const { pessoas: [p], docId } = await enviado();
+  await f('SendOTPMailV1', { email: p.email, docId });
+  const certo = await codigoDoEmail(p.email);
+  const otp = certo === '111111' ? '222222' : '111111';
+  const tentar = v => f('AuthLoginAsMail', { email: p.email, otp: v, docId });
+  for (let i = 0; i < 4; i++) assert.equal(await tentar(otp), 'Invalid Otp');
+  await assert.rejects(tentar(otp), /maximum number/);
+  for (let i = 0; i < 210; i++) await assert.rejects(tentar(certo), /maximum number/);
+});
+
 test('conta bloqueada não entra pelo código do e-mail', async () => {
   const a = await cadastrar();
   const antigo = await codigoDoEmail(a.email);
