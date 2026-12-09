@@ -425,7 +425,7 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
   // Procura "N G obj" escondido nos bytes de um trecho, do jeito de qualquer leitor que "conserta" o PDF.
   // Três buscas, todas em tempo linear; basta uma achar para recusar:
   // palavras com % como comentário, palavras com % como simples separador, e o "obj" cru com
-  // espaços (ou %) e um algarismo antes.
+  // um algarismo antes, com ou sem espaços (ou %) no meio.
   const SEPARA = new Set([0, 9, 10, 11, 12, 13, 32, 160]);
   const DELIMITA = new Set([40, 41, 60, 62, 91, 93, 123, 125, 47]); // ( ) < > [ ] { } /
   const porPalavras = (t, comentario) => {
@@ -453,7 +453,7 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
     for (let k = t.indexOf('obj'); k >= 0; k = t.indexOf('obj', k + 3)) {
       let j = k - 1;
       while (j >= 0 && (SEPARA.has(t[j]) || t[j] === 37)) j--;
-      if (j < k - 1 && j >= 0 && t[j] >= 48 && t[j] <= 57) return true;
+      if (j >= 0 && t[j] >= 48 && t[j] <= 57) return true; // algarismo antes, com ou sem espaço (ex.: 0obj)
     }
     return false;
   };
