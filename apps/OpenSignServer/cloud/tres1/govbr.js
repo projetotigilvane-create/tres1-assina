@@ -422,15 +422,28 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
     if (descompactado > 40e6) throw ilegivel();
     return cru;
   };
-  // Procura "N G obj" em tempo linear e sem limite de distância: qualquer "obj" que venha depois de
-  // espaços e de um algarismo é recusado (conteúdo de verdade de uma página não tem isso).
-  const ESPACOS = new Set([0, 9, 10, 12, 13, 32]);
+  // Procura "N G obj" do jeito de um leitor que "conserta" o PDF: divide os bytes em palavras, com
+  // comentários (%...) e qualquer espaço (inclusive os incomuns) valendo como separador. Tempo linear.
+  const SEPARA = new Set([0, 9, 10, 11, 12, 13, 32, 160]);
+  const DELIMITA = new Set([40, 41, 60, 62, 91, 93, 123, 125, 47]); // ( ) < > [ ] { } /
   const temCabecalho = bytes => {
     const t = Buffer.from(bytes);
-    for (let k = t.indexOf('obj'); k >= 0; k = t.indexOf('obj', k + 3)) {
-      let j = k - 1;
-      while (j >= 0 && ESPACOS.has(t[j])) j--;
-      if (j < k - 1 && j >= 0 && t[j] >= 48 && t[j] <= 57) return true;
+    let ultimos = [false, false]; // as duas palavras anteriores eram números?
+    for (let k = 0; k < t.length; ) {
+      const c = t[k];
+      if (SEPARA.has(c)) { k++; continue; }
+      if (c === 37) { // % comentário até o fim da linha
+        while (k < t.length && t[k] !== 10 && t[k] !== 13) k++;
+        continue;
+      }
+      if (DELIMITA.has(c)) { ultimos = [ultimos[1], false]; k++; continue; }
+      let fimPalavra = k;
+      while (fimPalavra < t.length && !SEPARA.has(t[fimPalavra]) && !DELIMITA.has(t[fimPalavra]) && t[fimPalavra] !== 37) fimPalavra++;
+      const palavra = t.subarray(k, fimPalavra);
+      const numero = palavra.every(b => b >= 48 && b <= 57);
+      if (!numero && palavra.length === 3 && palavra.toString('latin1') === 'obj' && ultimos[0] && ultimos[1]) return true;
+      ultimos = [ultimos[1], numero];
+      k = fimPalavra;
     }
     return false;
   };
