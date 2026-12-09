@@ -1131,5 +1131,20 @@ endobj
 `;
   const trocado = Buffer.concat([baixado, Buffer.from(outra, 'latin1')]);
   await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(trocado)), /alterado além da assinatura/);
+  // Final do PDF apontando para um catálogo novo, com ou sem nome disfarçado (#6F = o).
+  for (const chave of ['/Root', '/R#6Fot']) {
+    const raizNova = `
+${n + 3} 0 obj
+${String(doc.catalog)}
+endobj
+xref
+0 0
+trailer
+<< /Size ${n + 4} ${chave} ${n + 3} 0 R >>
+%%EOF
+`;
+    const outraRaiz = Buffer.concat([baixado, Buffer.from(raizNova, 'latin1')]);
+    await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(outraRaiz)), /alterado além da assinatura/);
+  }
   assert.ok(!(await f('getDocument', { docId }, { sessao })).IsCompleted);
 });

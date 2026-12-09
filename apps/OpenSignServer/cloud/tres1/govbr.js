@@ -252,11 +252,11 @@ export function conferirGovbr(original, enviado) {
 
 // O acréscimo do gov.br pode pôr o campo e a figura da assinatura, mas não mudar o que a página mostra.
 export async function conferirPaginas(original, enviado) {
-  const lib = await import('pdf-lib');
-  const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream, PDFObjectParser } = lib;
+  const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream, PDFObjectParser } = await import('pdf-lib');
   const mudou = () =>
     erro('Este PDF foi alterado além da assinatura do gov.br. Baixe o documento de novo e assine sem outras mudanças.');
   const antes = await PDFDocument.load(original, { updateMetadata: false });
+  const acrescimo = enviado.subarray(original.length);
   const ler = texto => {
     try {
       return PDFObjectParser.forBytes(Buffer.from(texto, 'latin1'), antes.context).parseObject();
@@ -264,56 +264,93 @@ export async function conferirPaginas(original, enviado) {
       return null;
     }
   };
-  const nome = (d, k) => (d instanceof PDFDict ? String(d.get(PDFName.of(k)) || '') : '');
+  const N = k => PDFName.of(k.replace(/^\//, ''));
+  const nome = (d, k) => (d instanceof PDFDict ? String(d.get(N(k)) || '') : '');
+  const igual = (a, b) => String(a ?? '').replace(/\s+/g, ' ') === String(b ?? '').replace(/\s+/g, ' ');
+  const mesmasChaves = (a, b, livres = []) => {
+    if (!(b instanceof PDFDict)) throw mudou();
+    const velhas = a instanceof PDFDict ? [...a.keys()] : [];
+    for (const k of new Set([...velhas, ...b.keys()].map(String))) {
+      if (!livres.includes(k) && !igual(a instanceof PDFDict ? a.get(N(k)) : undefined, b.get(N(k)))) throw mudou();
+    }
+  };
+
+  // 1. O começo do documento (/Root) continua o mesmo; nada de criptografia nem de nomes disfarçados (#xx).
+  const semFluxos = acrescimo.toString('latin1').replace(/stream\r?\n[\s\S]*?endstream/g, '');
+  if (/\/[^\s/<>[\]()]*#[0-9A-Fa-f]{2}/.test(semFluxos) || /\/Encrypt\b/.test(semFluxos)) throw mudou();
+  const raiz = antes.context.trailerInfo.Root.objectNumber;
+  const raizes = [...semFluxos.matchAll(/\/Root\s*(\d+)\s+(\d+)\s+R/g)];
+  if (raizes.length !== (semFluxos.match(/\/Root\b/g) || []).length) throw mudou();
+  if (raizes.some(m => Number(m[1]) !== raiz || m[2] !== '0')) throw mudou();
+
+  // 2. Objetos escritos no acréscimo (o último de cada número é o que vale).
+  const novos = new Map();
+  for (const { num, texto } of objetosAcrescentados(acrescimo)) novos.set(num, ler(texto));
+  const velho = num => antes.context.lookup(PDFRef.of(num, 0));
+  const atual = v => (v instanceof PDFRef ? (novos.has(v.objectNumber) ? novos.get(v.objectNumber) : velho(v.objectNumber)) : v);
+  const ehAssinatura = d => {
+    if (!(d instanceof PDFDict)) return false;
+    const pai = atual(d.get(N('Parent')));
+    return nome(d, 'FT') === '/Sig' || (!d.get(N('FT')) && nome(pai, 'FT') === '/Sig');
+  };
+  // Lista de anotações ou de campos: guarda tudo o que havia e só ganha campos de assinatura novos.
+  const conferirLista = (a, b) => {
+    if (a === undefined && b === undefined) return;
+    if (!(b instanceof PDFArray)) throw mudou();
+    const antigos = a instanceof PDFArray ? a.asArray().map(String) : [];
+    const agora = b.asArray();
+    if (antigos.some(x => !agora.map(String).includes(x))) throw mudou();
+    for (const item of agora) {
+      if (antigos.includes(String(item))) continue;
+      if (!(item instanceof PDFRef) || velho(item.objectNumber) || !ehAssinatura(atual(item))) throw mudou();
+    }
+  };
+
   const ANOTACOES = /^\/(Text|Link|FreeText|Line|Square|Circle|Polygon|PolyLine|Highlight|Underline|Squiggly|StrikeOut|Stamp|Caret|Ink|Popup|FileAttachment|Sound|Movie|Screen|PrinterMark|TrapNet|Watermark|3D|Redact|RichMedia|Projection)$/;
   const paginas = new Map(antes.getPages().map(p => [p.ref.objectNumber, p.node]));
-  const permitidos = new Set();
-  const guardar = v => v instanceof PDFRef && permitidos.add(v.objectNumber);
-  for (const p of paginas.values()) guardar(p.get(PDFName.of('Annots')));
-  const formulario = antes.catalog.get(PDFName.of('AcroForm'));
-  guardar(formulario);
-  const form = formulario instanceof PDFRef ? antes.context.lookup(formulario) : formulario;
-  if (form instanceof PDFDict) guardar(form.get(PDFName.of('Fields')));
-  guardar(antes.context.trailerInfo.Info);
-  for (const { num, texto } of objetosAcrescentados(enviado.subarray(original.length))) {
-    const novo = ler(texto);
-    // Anotação nova só pode ser o campo da assinatura (Widget).
-    if (nome(novo, 'Type') === '/Annot' && nome(novo, 'Subtype') !== '/Widget') throw mudou();
-    if (ANOTACOES.test(nome(novo, 'Subtype'))) throw mudou();
-    const antigo = antes.context.lookup(PDFRef.of(num, 0));
-    if (!antigo) continue; // objeto novo
-    if (antigo instanceof PDFRawStream || antigo instanceof PDFStream) throw mudou(); // conteúdo trocado
+  const listas = new Map(); // número da lista -> lista de antes
+  for (const p of paginas.values()) {
+    const r = p.get(N('Annots'));
+    if (r instanceof PDFRef) listas.set(r.objectNumber, velho(r.objectNumber));
+  }
+  const formRef = antes.catalog.get(N('AcroForm'));
+  const formAntes = formRef instanceof PDFRef ? velho(formRef.objectNumber) : formRef;
+  const camposRef = formAntes instanceof PDFDict ? formAntes.get(N('Fields')) : undefined;
+  if (camposRef instanceof PDFRef) listas.set(camposRef.objectNumber, velho(camposRef.objectNumber));
+  const info = antes.context.trailerInfo.Info;
+
+  for (const [num, novo] of novos) {
+    const tipo = nome(novo, 'Type');
+    if ((tipo === '/Annot' && nome(novo, 'Subtype') !== '/Widget') || ANOTACOES.test(nome(novo, 'Subtype'))) throw mudou();
+    const antigo = velho(num);
+    if (!antigo) {
+      if (/^\/(Catalog|Pages|Page)$/.test(tipo)) throw mudou();
+      continue; // objeto novo: só vale se algo permitido apontar para ele
+    }
+    if (antigo instanceof PDFRawStream || antigo instanceof PDFStream || !novo) throw mudou();
     const pagina = paginas.get(num);
     if (pagina) {
-      // A página pode ganhar o campo (/Annots); o resto tem de ser igual ao de antes.
-      if (!(novo instanceof PDFDict)) throw mudou();
-      const chaves = new Set([...pagina.keys(), ...novo.keys()].map(String));
-      chaves.delete('/Annots');
-      for (const k of chaves) {
-        const a = pagina.get(PDFName.of(k.slice(1)));
-        const b = novo.get(PDFName.of(k.slice(1)));
-        if (String(a ?? '').replace(/\s+/g, ' ') !== String(b ?? '').replace(/\s+/g, ' ')) throw mudou();
-      }
-      continue;
+      // A página só pode ganhar campos de assinatura na lista de anotações.
+      mesmasChaves(pagina, novo, ['/Annots']);
+      conferirLista(atual(pagina.get(N('Annots'))), atual(novo.get(N('Annots'))));
+    } else if (num === raiz) {
+      mesmasChaves(antigo, novo, ['/AcroForm', '/Perms', '/DSS', '/Extensions', '/Metadata']);
+    } else if (listas.has(num)) {
+      conferirLista(listas.get(num), novo);
+    } else if (ehAssinatura(antigo)) {
+      // Campo de assinatura que já existia: só recebe a assinatura e a figura dela.
+      mesmasChaves(antigo, novo, ['/V', '/AP', '/AS', '/Lock', '/SV']);
+    } else if (!(formRef instanceof PDFRef && num === formRef.objectNumber) && !(info instanceof PDFRef && num === info.objectNumber)) {
+      throw mudou();
     }
-    // Fora das páginas, só o que uma assinatura precisa: catálogo (só o formulário), formulário,
-    // lista de campos, lista de anotações de uma página, dados do documento e campos que já existiam.
-    if (permitidos.has(num)) continue;
-    if (!(antigo instanceof PDFDict)) throw mudou();
-    if (nome(antigo, 'Type') === '/Catalog') {
-      if (!(novo instanceof PDFDict)) throw mudou();
-      const livres = new Set(['/AcroForm', '/Perms', '/DSS', '/Extensions', '/Metadata']);
-      const chaves = new Set([...antigo.keys(), ...novo.keys()].map(String));
-      for (const k of chaves) {
-        if (livres.has(k)) continue;
-        if (String(antigo.get(PDFName.of(k.slice(1))) ?? '') !== String(novo.get(PDFName.of(k.slice(1))) ?? '')) throw mudou();
-      }
-      continue;
-    }
-    // Um campo que já existia pode ser preenchido.
-    const ehCampo = d => d instanceof PDFDict && (nome(d, 'Subtype') === '/Widget' || d.get(PDFName.of('FT')));
-    if (ehCampo(antigo) && ehCampo(novo)) continue;
-    throw mudou();
+  }
+
+  // 3. O formulário que o documento usa agora: só ganha a lista de campos e os ajustes da assinatura.
+  const catalogo = novos.get(raiz) ?? antes.catalog;
+  const formAgora = atual(catalogo.get(N('AcroForm')));
+  if (formAgora !== undefined) {
+    mesmasChaves(formAntes, formAgora, ['/Fields', '/SigFlags', '/DR', '/DA']);
+    conferirLista(atual(formAntes instanceof PDFDict ? formAntes.get(N('Fields')) : undefined), atual(formAgora.get(N('Fields'))));
   }
 }
 
