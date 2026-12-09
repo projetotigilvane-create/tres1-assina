@@ -22,6 +22,7 @@ import { conferirGovbr, conferirPaginas, descreverGovbr, mesmaPessoa, SeloGovbr 
 import GenerateCertificate, { juntarFolha } from '../../tres1/folha.js';
 import { comTrava, umPorVez } from '../../tres1/trava.js';
 import { exigirTermos } from '../../tres1/termos.js';
+import { exigirAceiteRogo } from '../../tres1/rogo.js';
 import { mesmoEmail, pessoaNoDocumento, registrar, sha256, trilhaDe } from '../../tres1/trilha.js';
 import { pdflibAddPlaceholder } from '@signpdf/placeholder-pdf-lib';
 import { Placeholder } from './Placeholder.js';
@@ -462,6 +463,7 @@ async function assinar(req, renovar) {
       throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'O prazo para assinar terminou.');
     }
     await exigirTermos(docId, req.user.id);
+    await exigirAceiteRogo(docId);
     const username = signUser.Name;
     const userEmail = signUser.Email;
     const minha = reqUserId

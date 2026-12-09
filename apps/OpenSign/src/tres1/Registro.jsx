@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { chamar, dataHora, duracao } from "./comum";
+import RogoEnvio from "./RogoEnvio";
 import "./tres1.css";
 
 // Tudo o que aconteceu com um documento, com o cronômetro de cada pessoa.
@@ -10,6 +11,18 @@ export default function Registro() {
   const [erro, setErro] = useState("");
   const [agora, setAgora] = useState(Date.now());
   const [foto, setFoto] = useState(null);
+  const [rogo, setRogo] = useState(null);
+  useEffect(() => {
+    chamar("rogodono", { docId: id }).then(setRogo).catch(() => {});
+  }, [id, r?.linhas?.length]);
+  const verProva = async (tipo, rotulo) => {
+    try {
+      const p = await chamar("rogodono", { docId: id, tipo });
+      setFoto({ imagem: p.dados, nome: `${rogo.nome} (${rotulo})`, video: tipo === "video" });
+    } catch (e) {
+      setErro(e.message);
+    }
+  };
   const verSelfie = async (p) => {
     try {
       const f = await chamar("verselfie", { docId: id, contato: p.contato });
@@ -69,15 +82,53 @@ export default function Registro() {
           tempo(p, p.assinado)
         ])}
       />
+      {rogo && !rogo.aceite && (
+        <RogoEnvio
+          key={rogo.ativo ? "ativo" : "novo"}
+          docId={id}
+          documento={r.nome}
+          pessoas={r.pessoas.map((p) => ({ objectId: p.contato, Name: p.nome }))}
+          aoSalvar={() => chamar("rogodono", { docId: id }).then(setRogo)}
+        />
+      )}
+      {rogo?.ativo && (
+        <section className="t1-rogo">
+          <h2>Cliente que não sabe assinar: {rogo.nome}</h2>
+          <p>
+            Assina a rogo: {rogo.nomes.rogado}. Testemunhas: {rogo.nomes.testemunhas.join(" e ")}.
+          </p>
+          <p>
+            {rogo.aceite
+              ? `Concordou em ${dataHora(rogo.aceite)}.`
+              : "Ainda não confirmou pelo celular. Ninguém assina antes disso."}
+          </p>
+          <p>
+            {[
+              ["selfie", "Ver selfie"],
+              ["docfrente", "Ver documento (frente)"],
+              ["docverso", "Ver documento (verso)"],
+              ["video", "Ver vídeo"]
+            ]
+              .filter(([t]) => rogo.provas[t])
+              .map(([t, rotulo]) => (
+                <button key={t} type="button" className="t1-link" onClick={() => verProva(t, rotulo)}>
+                  {rotulo}
+                </button>
+              ))}
+          </p>
+        </section>
+      )}
       {foto && (
         <figure className="t1-selfie">
-          {foto.imagem ? (
-            <img src={foto.imagem} alt={`Selfie de ${foto.nome}`} className="t1-selfie-foto" />
+          {foto.video ? (
+            <video src={foto.imagem} controls playsInline className="t1-aceite-video" />
+          ) : foto.imagem ? (
+            <img src={foto.imagem} alt={`Foto de ${foto.nome}`} className="t1-selfie-foto" />
           ) : (
             <p>Selfie não encontrada.</p>
           )}
           <button type="button" className="t1-link" onClick={() => setFoto(null)}>
-            Fechar a selfie de {foto.nome}
+            Fechar: {foto.nome}
           </button>
         </figure>
       )}

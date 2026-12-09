@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb } from 'pdf-lib';
+import { rogoDaFolha } from './rogo.js';
 import { duracao, EVENTOS, temposDe, trilhaDe, trilhaIntacta } from './trilha.js';
 
 const ler = c => fs.readFileSync(new URL(`../../${c}`, import.meta.url));
@@ -99,6 +100,7 @@ export default async function gerarFolha(docDetails) {
 
   const feitos = (docDetails.AuditTrail || []).filter(x => x.Activity === 'Signed');
   const pessoas = docDetails.Signers?.length ? docDetails.Signers : [dono];
+  const rogo = await rogoDaFolha(docDetails.objectId);
   titulo('Quem assinou');
   for (const p of pessoas) {
     const meus = trilha.filter(l => l.userId && l.userId === p.UserId?.objectId);
@@ -109,6 +111,14 @@ export default async function gerarFolha(docDetails) {
     risco();
     y -= texto(p.Name, { tam: 12.5 }) + 4;
     campo('E-mail', p.Email);
+    if (rogo) {
+      campo(
+        'Papel',
+        p.objectId === rogo.rogado
+          ? `Assinou a rogo de ${rogo.nome}, que declarou não saber assinar`
+          : rogo.testemunhas.includes(p.objectId) && 'Testemunha'
+      );
+    }
     campo('Assinou em', dataHora(assinou?.em));
     campo('Assinou com', assinou?.detalhe);
     const t = temposDe(trilha, { userId: p.UserId?.objectId, email: p.Email });
@@ -133,6 +143,23 @@ export default async function gerarFolha(docDetails) {
       pag.drawImage(img, { x: 175, y: y - 50, width: w, height: 50 });
       y -= 56;
     }
+    y -= 6;
+  }
+
+  if (rogo) {
+    const dele = trilha.filter(l => !l.userId && l.nome === rogo.nome);
+    const ultimo = e => dele.findLast(l => l.evento === e);
+    titulo('Cliente que não sabe assinar');
+    cabe(120);
+    risco();
+    y -= texto(rogo.nome, { tam: 12.5 }) + 4;
+    campo('Código confirmado', ultimo('codigoCerto') && `${dataHora(ultimo('codigoCerto').em)}, ${ultimo('codigoCerto').detalhe.toLowerCase()}`);
+    campo('Ouviu o documento', ultimo('rogoOuviu') && `${dataHora(ultimo('rogoOuviu').em)}, leitura em voz alta no celular`);
+    for (const l of dele.filter(x => x.evento === 'rogoProva')) campo('Prova guardada', `${dataHora(l.em)}: ${l.detalhe}`);
+    campo('Concordou em', dataHora(ultimo('rogoAceite')?.em));
+    campo('Endereço IP', ultimo('rogoAceite')?.ip);
+    campo('Aparelho', aparelho(ultimo('rogoAceite')?.navegador));
+    campo('Observação', 'Selfie, documento e vídeo ficam guardados no servidor, fora deste PDF. O rosto não é conferido automaticamente.');
     y -= 6;
   }
 

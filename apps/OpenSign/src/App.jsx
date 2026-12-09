@@ -41,6 +41,7 @@ const Preferences = lazyWithRetry(() => import("./pages/Preferences"));
 const Cadastro = lazyWithRetry(() => import("./tres1/Cadastro"));
 const MinhaConta = lazyWithRetry(() => import("./tres1/MinhaConta"));
 const Registro = lazyWithRetry(() => import("./tres1/Registro"));
+const Aceite = lazyWithRetry(() => import("./tres1/Aceite"));
 const Administracao = lazyWithRetry(() => import("./tres1/Administracao"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
 const VerifyDocument = lazyWithRetry(() => import("./pages/VerifyDocument"));
@@ -107,6 +108,7 @@ function App() {
               element={<Lazy Page={GuestLogin} />}
             />
             <Route path="/cadastro" element={<Lazy Page={Cadastro} />} />
+            <Route path="/aceite/:docId" element={<Lazy Page={Aceite} />} />
               <Route
                 path="/forgetpassword"
                 element={<Lazy Page={ForgetPassword} />}

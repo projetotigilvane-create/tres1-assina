@@ -8,6 +8,8 @@ const REGRAS = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
+  // Prévia do vídeo do cliente a rogo e "Ver vídeo" no histórico.
+  "media-src 'self' data: blob:",
   "connect-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
@@ -33,7 +35,7 @@ export function comTelas(servidor, pasta) {
       'X-Robots-Tag': 'noindex, nofollow',
       'X-Frame-Options': 'SAMEORIGIN',
       'Content-Security-Policy': REGRAS,
-      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+      'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
     });
     next();
   });

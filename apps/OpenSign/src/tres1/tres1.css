@@ -136,3 +136,20 @@
 /* Some da tela, mas continua alcançável pelo teclado e pelo leitor de tela. */
 .t1-escondido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .t1-selfie-camera:focus-within { outline: 3px solid var(--os-blue); outline-offset: 3px; }
+/* Cliente que não sabe assinar: alvos grandes, uma ação por tela, instrução falada. */
+.t1-aceite { grid-template-columns: minmax(0, 36rem); justify-content: center; padding: 1rem; }
+.t1-aceite .t1-cartao, .t1-aceite form { display: grid; gap: 1rem; justify-items: stretch; }
+.t1-aceite .t1-cartao { padding: 1.25rem 1.25rem 1.75rem; }
+.t1-aceite h1 { font: 700 1.7rem/1.15 var(--os-font-display); }
+.t1-aceite p { font-size: 1.1rem; line-height: 1.5; }
+.t1-aceite-grande { min-height: 4rem; font-size: 1.25rem; justify-self: stretch; }
+.t1-aceite-sim { background: #12804c; color: #fff; }
+.t1-aceite-sim:hover { background: #0e6a3e; }
+.t1-aceite-ouvir { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; min-height: 3rem; padding: 0.4rem 1.1rem 0.4rem 0.8rem; border: 2px solid #14346b; border-radius: 2rem; background: #fff; color: #14346b; font-weight: 700; font-size: 1.05rem; }
+.t1-aceite-ouvir svg { width: 1.6rem; fill: currentColor; }
+.t1-aceite-ouvir:hover { background: #eef6ff; }
+.t1-aceite-frase { padding: 0.9rem 1rem; border-left: 4px solid #f56806; background: #fff6ef; font-size: 1.25rem; font-weight: 600; }
+.t1-aceite-video { width: 100%; max-height: 22rem; border-radius: 0.75rem; background: #0d1b33; }
+.t1-aceite-pdf { max-height: 50dvh; overflow: auto; border: 1px solid #c9d7ec; border-radius: 0.5rem; background: #eef2f8; display: grid; justify-items: center; gap: 0.5rem; padding: 0.5rem 0; }
+.t1-rogo { padding: 1rem 1.25rem; border-top: 1px solid var(--os-line-dark); }
+.t1-rogo .t1-pagina { padding: 0; background: none; }

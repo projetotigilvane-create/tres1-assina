@@ -4,7 +4,7 @@ import "./tres1.css";
 
 // Selfie de quem entrou pelo link do WhatsApp. A foto vai só para o nosso servidor,
 // não entra no PDF e não é enviada para nenhum outro serviço.
-const reduzir = (arquivo) =>
+export const reduzir = (arquivo) =>
   new Promise((ok, falha) => {
     const img = new Image();
     const url = URL.createObjectURL(arquivo);

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { chamar } from "./comum";
+import RogoEnvio from "./RogoEnvio";
 import "./tres1.css";
 
 // Link de cada pessoa: copiar ou abrir o WhatsApp com a mensagem pronta.
@@ -32,7 +33,7 @@ Vou mandar o código de acesso na próxima mensagem.`
   const enviarCodigo = (p) =>
     abrirWhats(p, `Seu código para abrir o documento "${documento}": ${codigos[p.objectId]}
 Não passe para ninguém.`);
-  return (pessoas || [])
+  const linhas = (pessoas || [])
     .filter((p) => p.Email && p.objectId)
     .map((p) => (
       <div className="t1-envio" key={p.objectId}>
@@ -64,4 +65,10 @@ Não passe para ninguém.`);
         </button>
       </div>
     ));
+  return (
+    <>
+      {linhas}
+      <RogoEnvio docId={docId} documento={documento} pessoas={pessoas} />
+    </>
+  );
 }

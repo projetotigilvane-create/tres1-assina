@@ -1294,3 +1294,61 @@ test('WhatsApp: pedir o escritório de quem enviou devolve vazio, sem erro', asy
   assert.ok(await f('gettenant', { userId: me.objectId }, { sessao }));
   assert.ok(dono.sessao);
 });
+
+// Assinatura a rogo: cliente que não sabe assinar confirma pelo celular; depois assinam a rogo e duas testemunhas.
+const JPEG_FALSO = SELFIE;
+const WEBM_FALSO = `data:video/webm;base64,${Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(5000, 3)]).toString('base64')}`;
+async function comRogo() {
+  const e = await enviado(['Rogado', 'Testemunha Um', 'Testemunha Dois']);
+  const [r, t1, t2] = e.pessoas;
+  const op = { sessao: e.dono.sessao };
+  await f('rogoconfigurar', { docId: e.docId, nome: 'José da Silva', telefone: '(86) 99999-0001', rogado: r.id, testemunhas: [t1.id, t2.id] }, op);
+  return { ...e, op };
+}
+
+test('a rogo: só quem enviou configura, com três pessoas diferentes do documento', async () => {
+  const { dono, pessoas: [r, t1], docId } = await enviado(['Rogado', 'Testemunha Um', 'Testemunha Dois']);
+  const outro = await cadastrar();
+  const base = { docId, nome: 'José da Silva', telefone: '86999990001', rogado: r.id };
+  await assert.rejects(f('rogoconfigurar', { ...base, testemunhas: [t1.id, t1.id] }, { sessao: dono.sessao }), /três pessoas diferentes/);
+  await assert.rejects(f('rogoconfigurar', { ...base, testemunhas: [t1.id, 'naoexiste1'] }, { sessao: dono.sessao }), /três pessoas diferentes/);
+  await assert.rejects(f('rogoconfigurar', { ...base, telefone: '12' }, { sessao: dono.sessao }), /celular/);
+  await assert.rejects(f('rogoconfigurar', { ...base, testemunhas: [t1.id, r.id] }, { sessao: outro.sessao }), /Sem permissão/);
+});
+
+test('a rogo: cliente confirma pelo código; ninguém assina antes; folha mostra os papéis', async () => {
+  const { dono, pessoas: [r, t1, t2], docId, op } = await comRogo();
+  const sr = await aceitar(r, docId);
+  await assert.rejects(assinar(r, docId, sr), /ainda não confirmou/);
+  const { codigo } = await f('rogocodigo', { docId }, op);
+  await assert.rejects(f('rogoentrar', { docId, codigo: codigo === '000000' ? '111111' : '000000' }), /Código errado/);
+  const { chave } = await f('rogoentrar', { docId, codigo });
+  const c = { docId, chave };
+  await assert.rejects(f('rogosituacao', { docId, chave: 'x'.repeat(48) }), /venceu/);
+  assert.equal((await f('rogosituacao', c)).nome, 'José da Silva');
+  assert.ok((await f('rogopdf', c)).pdf.length > 100);
+  await assert.rejects(f('rogoaceitar', { ...c, concordo: true }), /Ouça o documento/);
+  await f('rogoouviu', c);
+  await assert.rejects(f('rogoaceitar', { ...c, concordo: true }), /Falta: Selfie/);
+  await assert.rejects(f('rogoprova', { ...c, tipo: 'selfie', dados: WEBM_FALSO }), /Foto inválida/);
+  await assert.rejects(f('rogoprova', { ...c, tipo: 'toString', dados: JPEG_FALSO }), /desconhecida/);
+  await f('rogoprova', { ...c, tipo: 'selfie', dados: JPEG_FALSO });
+  await f('rogoprova', { ...c, tipo: 'docfrente', dados: JPEG_FALSO });
+  await assert.rejects(f('rogoaceitar', { ...c, concordo: true }), /Falta: Vídeo/);
+  await f('rogoprova', { ...c, tipo: 'video', dados: WEBM_FALSO });
+  await assert.rejects(f('rogoaceitar', c), /Concordo/);
+  await f('rogoaceitar', { ...c, concordo: true });
+  await assert.rejects(f('rogoprova', { ...c, tipo: 'selfie', dados: JPEG_FALSO }), /já confirmou/);
+  await assert.rejects(f('rogoconfigurar', { docId, nome: 'Outro Nome', telefone: '86999990001', rogado: t1.id, testemunhas: [r.id, t2.id] }, op), /já confirmou/);
+  const d = await f('rogodono', { docId }, op);
+  assert.equal(d.aceite !== null && d.provas.video && !d.provas.docverso, true);
+  assert.equal((await f('rogodono', { docId, tipo: 'video' }, op)).dados, WEBM_FALSO);
+  await assert.rejects(f('rogodono', { docId }, { sessao: sr }), /Sem permissão/);
+  assert.equal((await assinar(r, docId, sr)).status, 'success');
+  for (const p of [t1, t2]) assert.equal((await assinar(p, docId, await aceitar(p, docId))).status, 'success');
+  const t = await f('trilha', { docId }, op);
+  assert.equal(t.intacta, true);
+  for (const e of ['Cliente que não sabe assinar indicado (assinatura a rogo)', 'Documento lido em voz alta para o cliente', 'Cliente declarou concordar (assinatura a rogo)', 'Documento concluído']) {
+    assert.ok(t.linhas.some(l => l.evento === e), e);
+  }
+});
