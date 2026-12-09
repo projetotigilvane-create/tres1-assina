@@ -18,6 +18,8 @@
   --os-blue: #2f66b5;
   --os-blue-deep: #1d4688;
   --os-red: #f56806;
+  /* Texto sobre o laranja: 6:1 de contraste (o azul da marca fica em 4,3:1). */
+  --os-on-red: #1d120a;
   --os-red-deep: #b54400;
   --os-red-soft: #ff9a52;
   --os-line: rgba(247, 249, 252, 0.16);
@@ -408,7 +410,7 @@ textarea:focus-visible {
 
 .os-login-actions .op-btn-primary {
   background: var(--os-red);
-  color: var(--os-ink);
+  color: var(--os-on-red);
 }
 
 .os-login-actions .op-btn-primary:hover {
@@ -417,7 +419,7 @@ textarea:focus-visible {
 
 .os-login-actions .op-btn-accent {
   background: var(--os-red);
-  color: var(--os-ink);
+  color: var(--os-on-red);
 }
 
 .os-login-socials {
@@ -1055,7 +1057,7 @@ html[data-theme="opensigndark"] .os-app-shell .os-sidebar {
 
 .os-app-shell .op-btn-accent {
   background: var(--os-red);
-  color: var(--os-ink);
+  color: var(--os-on-red);
 }
 
 .os-app-shell .op-btn-accent:hover {

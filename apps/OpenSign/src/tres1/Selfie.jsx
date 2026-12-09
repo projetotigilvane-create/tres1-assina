@@ -65,7 +65,7 @@ export default function Selfie({ docId, nome, aoTerminar }) {
       )}
       <label className="t1-botao t1-selfie-camera">
         {foto ? "Tirar outra foto" : "Abrir a câmera"}
-        <input type="file" accept="image/*" capture="user" onChange={escolher} hidden />
+        <input type="file" accept="image/*" capture="user" onChange={escolher} className="t1-escondido" />
       </label>
       {foto && (
         <label className="t1-marcar">
