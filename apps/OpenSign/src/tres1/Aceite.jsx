@@ -11,7 +11,10 @@ import "./tres1.css";
 const publico = async (nome, dados) => {
   const r = await fetch(`${appInfo.baseUrl}/functions/${nome}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Parse-Application-Id": appInfo.appId },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Parse-Application-Id": appInfo.appId
+    },
     body: JSON.stringify(dados)
   });
   const j = await r.json().catch(() => ({}));
@@ -35,22 +38,34 @@ function falar(texto, aoTerminar) {
 }
 
 const PASSOS = {
-  ouvir: "Toque no botão laranja, Ouvir o documento. Ouça até o fim. Quando acabar, a próxima tela abre sozinha.",
+  ouvir:
+    "Toque no botão laranja, Ouvir o documento. Ouça até o fim. Quando acabar, a próxima tela abre sozinha.",
   selfie: "Agora tire uma foto do seu rosto. Toque no botão da câmera.",
-  docfrente: "Agora tire uma foto da frente do seu documento, o RG ou a carteira de motorista.",
-  docverso: "Agora tire uma foto do verso do documento. Se não tiver verso, toque em Pular.",
-  video: "Agora grave um vídeo curto. Toque em Gravar e diga a frase que você vai ouvir. Depois toque em Parar.",
+  docfrente:
+    "Agora tire uma foto da frente do seu documento, o RG ou a carteira de motorista.",
+  docverso:
+    "Agora tire uma foto do verso do documento. Se não tiver verso, toque em Pular.",
+  video:
+    "Agora grave um vídeo curto. Toque em Gravar e diga a frase que você vai ouvir. Depois toque em Parar.",
   concordo: "Se você concorda com o documento, toque no botão verde Concordo."
 };
 
 function Ouvir({ texto }) {
   return (
-    <button type="button" className="t1-aceite-ouvir" onClick={() => falar(texto)} aria-label="Ouvir a instrução">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
-      </svg>
-      Ouvir o que fazer
-    </button>
+    <div className="t1-aceite-raposa">
+      <img src="/marca/raposa-ajuda.webp" alt="" width={72} height={53} />
+      <button
+        type="button"
+        className="t1-aceite-ouvir"
+        onClick={() => falar(texto)}
+        aria-label="Ouvir a instrução"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
+        </svg>
+        Ouvir o que fazer
+      </button>
+    </div>
   );
 }
 
@@ -89,7 +104,12 @@ function Foto({ tipo, titulo, aoEnviar, ocupado, pular }) {
         </p>
       )}
       {foto && (
-        <button type="button" className="t1-botao t1-aceite-grande t1-aceite-sim" disabled={ocupado} onClick={() => aoEnviar(foto)}>
+        <button
+          type="button"
+          className="t1-botao t1-aceite-grande t1-aceite-sim"
+          disabled={ocupado}
+          onClick={() => aoEnviar(foto)}
+        >
           Usar esta foto
         </button>
       )}
@@ -109,25 +129,42 @@ function Video({ frase, aoEnviar, ocupado }) {
   const [pronto, setPronto] = useState("");
   const [erro, setErro] = useState("");
   const pedacos = useRef([]);
-  const parar = () => gravador.current?.state === "recording" && gravador.current.stop();
-  useEffect(() => () => {
-    parar();
-    ao.current?.srcObject?.getTracks().forEach((t) => t.stop());
-  }, []);
+  const parar = () =>
+    gravador.current?.state === "recording" && gravador.current.stop();
+  useEffect(
+    () => () => {
+      parar();
+      ao.current?.srcObject?.getTracks().forEach((t) => t.stop());
+    },
+    []
+  );
   const gravar = async () => {
     setErro("");
     setPronto("");
     try {
       const fluxo = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 480 }
+        },
         audio: true
       });
       ao.current.srcObject = fluxo;
       ao.current.muted = true;
       await ao.current.play().catch(() => {});
-      const mime = ["video/webm", "video/mp4"].find((m) => window.MediaRecorder?.isTypeSupported?.(m));
-      if (!mime) throw new Error("Este celular não grava vídeo aqui. Peça ajuda a quem enviou.");
-      const g = new MediaRecorder(fluxo, { mimeType: mime, videoBitsPerSecond: 400000, audioBitsPerSecond: 48000 });
+      const mime = ["video/webm", "video/mp4"].find((m) =>
+        window.MediaRecorder?.isTypeSupported?.(m)
+      );
+      if (!mime)
+        throw new Error(
+          "Este celular não grava vídeo aqui. Peça ajuda a quem enviou."
+        );
+      const g = new MediaRecorder(fluxo, {
+        mimeType: mime,
+        videoBitsPerSecond: 400000,
+        audioBitsPerSecond: 48000
+      });
       pedacos.current = [];
       g.ondataavailable = (e) => e.data.size && pedacos.current.push(e.data);
       g.onstop = () => {
@@ -144,7 +181,11 @@ function Video({ frase, aoEnviar, ocupado }) {
       setGravando(true);
       setTimeout(parar, 30000);
     } catch (e) {
-      setErro(e.name === "NotAllowedError" ? "Permita o uso da câmera e do microfone e tente de novo." : e.message);
+      setErro(
+        e.name === "NotAllowedError"
+          ? "Permita o uso da câmera e do microfone e tente de novo."
+          : e.message
+      );
     }
   };
   return (
@@ -152,14 +193,29 @@ function Video({ frase, aoEnviar, ocupado }) {
       <h1>Grave um vídeo dizendo que concorda</h1>
       <Ouvir texto={`${PASSOS.video} A frase é: ${frase}`} />
       <p className="t1-aceite-frase">“{frase}”</p>
-      <video ref={ao} playsInline className="t1-aceite-video" hidden={!gravando} />
-      {pronto && <video src={pronto} controls playsInline className="t1-aceite-video" />}
+      <video
+        ref={ao}
+        playsInline
+        className="t1-aceite-video"
+        hidden={!gravando}
+      />
+      {pronto && (
+        <video src={pronto} controls playsInline className="t1-aceite-video" />
+      )}
       {!gravando ? (
-        <button type="button" className="t1-botao t1-aceite-grande" onClick={gravar}>
+        <button
+          type="button"
+          className="t1-botao t1-aceite-grande"
+          onClick={gravar}
+        >
           {pronto ? "Gravar de novo" : "Gravar"}
         </button>
       ) : (
-        <button type="button" className="t1-botao t1-aceite-grande perigo" onClick={parar}>
+        <button
+          type="button"
+          className="t1-botao t1-aceite-grande perigo"
+          onClick={parar}
+        >
           Parar
         </button>
       )}
@@ -169,7 +225,14 @@ function Video({ frase, aoEnviar, ocupado }) {
         </p>
       )}
       {pronto && !gravando && (
-        <button type="button" className="t1-botao t1-aceite-grande t1-aceite-sim" disabled={ocupado} onClick={() => aoEnviar(pronto.replace(/^data:([^;,]+)[^,]*,/, "data:$1;base64,"))}>
+        <button
+          type="button"
+          className="t1-botao t1-aceite-grande t1-aceite-sim"
+          disabled={ocupado}
+          onClick={() =>
+            aoEnviar(pronto.replace(/^data:([^;,]+)[^,]*,/, "data:$1;base64,"))
+          }
+        >
           Usar este vídeo
         </button>
       )}
@@ -180,7 +243,9 @@ function Video({ frase, aoEnviar, ocupado }) {
 export default function Aceite() {
   const { docId } = useParams();
   const guardada = `t1-aceite:${docId}`;
-  const [chave, setChave] = useState(() => sessionStorage.getItem(guardada) || "");
+  const [chave, setChave] = useState(
+    () => sessionStorage.getItem(guardada) || ""
+  );
   const [codigo, setCodigo] = useState("");
   const [s, setS] = useState(null);
   const [pdf, setPdf] = useState(null);
@@ -212,7 +277,8 @@ export default function Aceite() {
     }
     setOcupado(false);
   };
-  const atualizar = (k = chave) => publico("rogosituacao", { docId, chave: k }).then(setS);
+  const atualizar = (k = chave) =>
+    publico("rogosituacao", { docId, chave: k }).then(setS);
 
   useEffect(() => {
     if (!chave) return;
@@ -225,7 +291,8 @@ export default function Aceite() {
       let t = "";
       for (let i = 1; i <= doc.numPages; i++) {
         const c = await (await doc.getPage(i)).getTextContent();
-        t += c.items.map((x) => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n";
+        t +=
+          c.items.map((x) => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n";
       }
       setTexto(t.replace(/[ \t]+/g, " ").trim());
     });
@@ -266,7 +333,9 @@ export default function Aceite() {
     else if (!s.provas.video) passo = "video";
     else passo = "concordo";
   }
-  const frase = s ? `Eu, ${s.nome}, não sei assinar e concordo com este documento.` : "";
+  const frase = s
+    ? `Eu, ${s.nome}, não sei assinar e concordo com este documento.`
+    : "";
 
   return (
     <main className="t1-cadastro t1-aceite">
@@ -288,7 +357,10 @@ export default function Aceite() {
                 required
               />
             </label>
-            <button className="t1-botao t1-aceite-grande" disabled={ocupado || codigo.length !== 6}>
+            <button
+              className="t1-botao t1-aceite-grande"
+              disabled={ocupado || codigo.length !== 6}
+            >
               Entrar
             </button>
           </form>
@@ -299,16 +371,38 @@ export default function Aceite() {
             <Ouvir texto={PASSOS.ouvir} />
             <p>{s.documento}</p>
             {temVoz ? (
-              <button type="button" className="t1-botao t1-aceite-grande" disabled={!texto || lendo} onClick={ouvir}>
-                {lendo ? "Lendo o documento…" : texto ? "Ouvir o documento" : "Preparando a leitura"}
+              <button
+                type="button"
+                className="t1-botao t1-aceite-grande"
+                disabled={!texto || lendo}
+                onClick={ouvir}
+              >
+                {lendo
+                  ? "Lendo o documento…"
+                  : texto
+                    ? "Ouvir o documento"
+                    : "Preparando a leitura"}
               </button>
             ) : (
-              <p className="t1-aviso">Este celular não lê em voz alta. Peça a alguém de confiança para ler o documento para você.</p>
+              <p className="t1-aviso">
+                Este celular não lê em voz alta. Peça a alguém de confiança para
+                ler o documento para você.
+              </p>
             )}
             {lendo && (
               <>
-                <p className="t1-aviso">Ouça até o fim. Quando a leitura acabar, a próxima tela abre sozinha.</p>
-                <button type="button" className="t1-link" onClick={() => { window.speechSynthesis.cancel(); setLendo(false); }}>
+                <p className="t1-aviso">
+                  Ouça até o fim. Quando a leitura acabar, a próxima tela abre
+                  sozinha.
+                </p>
+                <button
+                  type="button"
+                  className="t1-link"
+                  onClick={() => {
+                    window.speechSynthesis.cancel();
+                    setLendo(false);
+                  }}
+                >
                   Parar a leitura
                 </button>
               </>
@@ -317,47 +411,94 @@ export default function Aceite() {
               type="button"
               className={temVoz ? "t1-link" : "t1-botao t1-aceite-grande"}
               disabled={ocupado || lendo}
-              onClick={() => fazer(async () => {
-                await publico("rogoouviu", { docId, chave, como: "pessoa" });
-                await atualizar();
-              })}
+              onClick={() =>
+                fazer(async () => {
+                  await publico("rogoouviu", { docId, chave, como: "pessoa" });
+                  await atualizar();
+                })
+              }
             >
               Alguém leu o documento para mim
             </button>
             <div className="t1-aceite-pdf">
               {pdf && (
-                <Document file={pdf} onLoadSuccess={(d) => setPaginas(d.numPages)} loading="Abrindo o documento">
+                <Document
+                  file={pdf}
+                  onLoadSuccess={(d) => setPaginas(d.numPages)}
+                  loading="Abrindo o documento"
+                >
                   {Array.from({ length: paginas }, (_, i) => (
-                    <Page key={i} pageNumber={i + 1} width={largura} renderTextLayer={false} renderAnnotationLayer={false} />
+                    <Page
+                      key={i}
+                      pageNumber={i + 1}
+                      width={largura}
+                      renderTextLayer={false}
+                      renderAnnotationLayer={false}
+                    />
                   ))}
                 </Document>
               )}
             </div>
           </>
         )}
-        {passo === "selfie" && <Foto tipo="selfie" titulo="Foto do seu rosto" ocupado={ocupado} aoEnviar={(d) => enviar("selfie", d)} />}
-        {passo === "docfrente" && <Foto tipo="docfrente" titulo="Frente do documento" ocupado={ocupado} aoEnviar={(d) => enviar("docfrente", d)} />}
-        {passo === "docverso" && (
-          <Foto tipo="docverso" titulo="Verso do documento" ocupado={ocupado} aoEnviar={(d) => enviar("docverso", d)} pular={() => setPulouVerso(true)} />
+        {passo === "selfie" && (
+          <Foto
+            tipo="selfie"
+            titulo="Foto do seu rosto"
+            ocupado={ocupado}
+            aoEnviar={(d) => enviar("selfie", d)}
+          />
         )}
-        {passo === "video" && <Video frase={frase} ocupado={ocupado} aoEnviar={(d) => enviar("video", d)} />}
+        {passo === "docfrente" && (
+          <Foto
+            tipo="docfrente"
+            titulo="Frente do documento"
+            ocupado={ocupado}
+            aoEnviar={(d) => enviar("docfrente", d)}
+          />
+        )}
+        {passo === "docverso" && (
+          <Foto
+            tipo="docverso"
+            titulo="Verso do documento"
+            ocupado={ocupado}
+            aoEnviar={(d) => enviar("docverso", d)}
+            pular={() => setPulouVerso(true)}
+          />
+        )}
+        {passo === "video" && (
+          <Video
+            frase={frase}
+            ocupado={ocupado}
+            aoEnviar={(d) => enviar("video", d)}
+          />
+        )}
         {passo === "concordo" && (
           <>
             <h1>Você concorda?</h1>
-            <Ouvir texto={`${PASSOS.concordo} Depois, a pessoa que assina por você e as duas testemunhas vão assinar.`} />
+            <Ouvir
+              texto={`${PASSOS.concordo} Depois, a pessoa que assina por você e as duas testemunhas vão assinar.`}
+            />
             <p>
-              {s.nome}, ao tocar em <b>Concordo</b>, você confirma que ouviu o documento “{s.documento}”, que não sabe
-              assinar e que concorda com ele.
+              {s.nome}, ao tocar em <b>Concordo</b>, você confirma que ouviu o
+              documento “{s.documento}”, que não sabe assinar e que concorda com
+              ele.
             </p>
             <button
               type="button"
               className="t1-botao t1-aceite-grande t1-aceite-sim"
               disabled={ocupado}
-              onClick={() => fazer(async () => {
-                await publico("rogoaceitar", { docId, chave, concordo: true });
-                await atualizar();
-                falar("Pronto. Obrigado. Seu aceite foi registrado.");
-              })}
+              onClick={() =>
+                fazer(async () => {
+                  await publico("rogoaceitar", {
+                    docId,
+                    chave,
+                    concordo: true
+                  });
+                  await atualizar();
+                  falar("Pronto. Obrigado. Seu aceite foi registrado.");
+                })
+              }
             >
               Concordo
             </button>
@@ -367,7 +508,10 @@ export default function Aceite() {
           <>
             <h1>Pronto, obrigado!</h1>
             <Ouvir texto="Pronto. Obrigado. Seu aceite foi registrado. Agora a pessoa que assina por você e as duas testemunhas vão assinar." />
-            <p>Seu aceite foi registrado. Agora a pessoa que assina por você e as duas testemunhas vão assinar.</p>
+            <p>
+              Seu aceite foi registrado. Agora a pessoa que assina por você e as
+              duas testemunhas vão assinar.
+            </p>
           </>
         )}
         {erro && (

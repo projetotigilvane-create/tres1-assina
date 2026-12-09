@@ -159,3 +159,48 @@
 .t1-copiar input { flex: 1; min-width: 0; padding: .55rem .7rem; border: 1px solid var(--os-line-dark); border-radius: .5rem; background: #fff; font: inherit; }
 .t1-copiar .t1-botao { white-space: nowrap; }
 .t1-dica { font-size: .875rem; opacity: .8; }
+
+/* Cliente que não sabe ler e situação das assinaturas */
+.t1-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.t1-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border-radius: 999px; font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.t1-chip-ok { background: #e3f6ea; color: #14532d; }
+.t1-chip-falta { background: #fff1e0; color: #7a3300; }
+.t1-situacao { display: grid; gap: .3rem; justify-items: start; }
+.t1-placar { margin: .5rem 0 1rem; padding: .9rem 1.1rem; border-radius: .75rem; background: #fff7ee; border: 1px solid #f7d2ac; }
+.t1-placar-ok { background: #eefaf2; border-color: #b6e3c5; }
+.t1-placar > b { font-size: 1.15rem; }
+.t1-rogo-cartao { display: flex; gap: 1rem; align-items: center; width: 100%; max-width: 40rem; padding: 1rem 1.2rem; border: 2px dashed #f56806; border-radius: 1rem; background: #fff7ee; text-align: left; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.t1-rogo-cartao:hover { background: #ffefdc; transform: translateY(-1px); }
+.t1-rogo-cartao > span:first-child { font-size: 2.4rem; line-height: 1; }
+.t1-rogo-cartao b { display: block; font-size: 1.1rem; }
+.t1-rogo-cartao small { display: block; margin-top: .2rem; opacity: .85; }
+.t1-nsl-sub { font-size: 1.1rem; margin-bottom: 1rem; }
+.t1-nsl-passos { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.t1-nsl-passos li { display: grid; gap: .35rem; padding: 1rem; border-radius: 1rem; background: #fff; border: 1px solid #dfe7f3; }
+.t1-nsl-icone { font-size: 2.6rem; line-height: 1; }
+.t1-nsl-docs { list-style: none; padding: 0; display: grid; gap: .7rem; }
+.t1-nsl-docs li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .9rem 1rem; border-radius: .75rem; background: #fff; border: 1px solid #dfe7f3; }
+.t1-nsl-docs small { display: block; margin-top: .3rem; color: #7a3300; }
+@media (max-width: 600px) { .t1-nsl-docs li { flex-direction: column; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .t1-rogo-cartao { transition: none; } .t1-rogo-cartao:hover { transform: none; } }
+
+/* Raposinha ajudante */
+.t1-raposinha { display: flex; align-items: flex-end; gap: .4rem; margin: 0 0 1rem; max-width: 46rem; }
+.t1-raposinha img { flex: none; width: 92px; height: auto; animation: t1-acenar 1.2s ease-in-out 2; transform-origin: 50% 100%; }
+.t1-raposinha.pequena img { width: 64px; }
+.t1-balao { position: relative; flex: 1; padding: .8rem 1rem; border-radius: 1rem 1rem 1rem .2rem; background: #fff; border: 2px solid #f56806; box-shadow: 0 2px 0 #f7d2ac; font-size: 1rem; line-height: 1.45; }
+.t1-balao::before { content: ""; position: absolute; left: -10px; bottom: 10px; border: 8px solid transparent; border-right-color: #f56806; border-left: 0; }
+.t1-balao-acoes { display: flex; gap: 1rem; margin-top: .4rem; }
+@keyframes t1-acenar { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .t1-raposinha img { animation: none; } }
+.t1-aceite-raposa { display: flex; align-items: center; gap: .6rem; }
+.t1-aceite-raposa img { width: 72px; height: auto; animation: t1-acenar 1.2s ease-in-out 2; transform-origin: 50% 100%; }
+@media (prefers-reduced-motion: reduce) { .t1-aceite-raposa img { animation: none; } }
+.t1-enviar { display: grid; gap: .35rem; }
+.t1-enviar-botoes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.t1-enviar-b { padding: .35rem .7rem; border-radius: 999px; border: 1px solid #c9d7ec; background: #fff; font-size: .875rem; font-weight: 600; cursor: pointer; white-space: nowrap; color: #14284b; }
+.t1-enviar-b:hover { background: #eef4ff; }
+.t1-enviar-zap { border-color: #9ad9b0; background: #effaf3; color: #14532d; }
+.t1-enviar-zap:hover { background: #ddf4e5; }
+.t1-enviar-codigo { font-size: .875rem; }
+.t1-enviar-codigo b { font-size: 1.1rem; letter-spacing: .15em; }

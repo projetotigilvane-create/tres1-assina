@@ -15,6 +15,8 @@ const DashboardButton = (props) => {
         navigate(`/form/${id}`);
       } else if (Redirect_type === "Report") {
         navigate(`/report/${id}`);
+      } else if (Redirect_type === "Rota") {
+        navigate(id);
       } else if (Redirect_type === "Url") {
         openInNewTab(id);
       }
@@ -23,7 +25,7 @@ const DashboardButton = (props) => {
   return (
     <button
       type="button"
-      aria-label={t(`sidebar.${props.Label}`)}
+      aria-label={props.Texto || t(`sidebar.${props.Label}`)}
       onClick={() => openReport()}
       className={`text-left border-0 ${
         props.Data && props.Data.Redirect_type
@@ -42,7 +44,8 @@ const DashboardButton = (props) => {
           </span>
         </div>
         <div className="text-lg ml-3">
-          {t(`sidebar.${props.Label}`)}
+          {props.Texto || t(`sidebar.${props.Label}`)}
+          {props.Descricao && <div className="text-gray-500 text-xs mt-1">{props.Descricao}</div>}
           {props.Label === "Sign yourself" && (
             <div className="text-gray-500 text-xs mt-1">
               {t("signyour-self-button")}

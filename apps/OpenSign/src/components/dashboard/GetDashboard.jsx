@@ -1,6 +1,7 @@
 import { useState, useEffect, Suspense } from "react";
 import { lazyWithRetry } from "../../utils";
 import { useTranslation } from "react-i18next";
+import Raposinha from "../../tres1/Raposinha";
 const DashboardButton = lazyWithRetry(() => import("./DashboardButton"));
 const DashboardCard = lazyWithRetry(() => import("./DashboardCard"));
 const DashboardReport = lazyWithRetry(() => import("./DashboardReport"));
@@ -16,15 +17,25 @@ const buttonList = [
     redirectId: "8mZzFxbG1z",
     redirectType: "Form",
     icon: "fa-light fa-paper-plane"
+  },
+  {
+    label: "nao-sabe-ler",
+    texto: "Cliente que não sabe ler",
+    descricao: "Ele ouve o documento no celular, tira as fotos e concorda. Depois assinam por ele e duas testemunhas.",
+    redirectId: "/nao-sabe-ler",
+    redirectType: "Rota",
+    icon: "fa-solid fa-ear-listen"
   }
 ];
 const GetDashboard = (props) => {
   const { t } = useTranslation();
 
-  const Button = ({ label, redirectId, redirectType, icon }) => (
+  const Button = ({ label, texto, descricao, redirectId, redirectType, icon }) => (
     <DashboardButton
       Icon={icon}
       Label={label}
+      Texto={texto}
+      Descricao={descricao}
       Data={{ Redirect_type: redirectType, Redirect_id: redirectId }}
     />
   );
@@ -110,6 +121,10 @@ const GetDashboard = (props) => {
   return (
     <div>
       <h1 className="sr-only">{t("sidebar.Dashboard")}</h1>
+      <Raposinha chave="painel" falar="Oi! Eu sou a Raposinha. Para mandar um documento, toque em Solicitar assinaturas. Se o cliente não sabe ler, toque no botão com a orelhinha.">
+        <b>Oi! Eu sou a Raposinha 🦊</b> Para mandar um documento, toque em <b>Solicitar assinaturas</b>. Se o cliente
+        não sabe ler, toque em <b>👂 Cliente que não sabe ler</b>.
+      </Raposinha>
       <div className="mb-3">
         <div
           data-tut={"tourbutton"}
@@ -119,6 +134,8 @@ const GetDashboard = (props) => {
             <Button
               key={btn.label}
               label={btn.label}
+              texto={btn.texto}
+              descricao={btn.descricao}
               redirectType={btn.redirectType}
               redirectId={btn.redirectId}
               icon={btn.icon}

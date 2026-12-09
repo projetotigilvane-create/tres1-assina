@@ -4,9 +4,9 @@ import "./tres1.css";
 
 // Quem envia indica o cliente que não sabe assinar, quem assina a rogo e as duas testemunhas,
 // e manda ao cliente o link e, em outra mensagem, o código.
-export default function RogoEnvio({ docId, pessoas, aoSalvar }) {
+export default function RogoEnvio({ docId, pessoas, aoSalvar, abrir }) {
   const lista = (pessoas || []).filter((p) => p.objectId);
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(!!abrir);
   const [f, setF] = useState({ nome: "", telefone: "", rogado: "", t1: "", t2: "" });
   const [salvo, setSalvo] = useState(false);
   const [codigo, setCodigo] = useState("");
@@ -84,8 +84,12 @@ export default function RogoEnvio({ docId, pessoas, aoSalvar }) {
   return (
     <div className="t1-rogo">
       {!aberto ? (
-        <button type="button" className="t1-link" onClick={() => setAberto(true)}>
-          Tem um cliente que não sabe assinar? (assinatura a rogo)
+        <button type="button" className="t1-rogo-cartao" onClick={() => setAberto(true)}>
+          <span aria-hidden="true">👂</span>
+          <span>
+            <b>Tem um cliente que não sabe ler?</b>
+            <small>Toque aqui. Ele ouve o documento no celular e concorda; depois assinam por ele e duas testemunhas.</small>
+          </span>
         </button>
       ) : (
         <form className="t1-pagina t1-form" onSubmit={salvar}>

@@ -42,6 +42,7 @@ const Cadastro = lazyWithRetry(() => import("./tres1/Cadastro"));
 const MinhaConta = lazyWithRetry(() => import("./tres1/MinhaConta"));
 const Registro = lazyWithRetry(() => import("./tres1/Registro"));
 const Aceite = lazyWithRetry(() => import("./tres1/Aceite"));
+const NaoSabeLer = lazyWithRetry(() => import("./tres1/NaoSabeLer"));
 const Administracao = lazyWithRetry(() => import("./tres1/Administracao"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
 const VerifyDocument = lazyWithRetry(() => import("./pages/VerifyDocument"));
@@ -130,6 +131,7 @@ function App() {
               <Route path="/dashboard/:id" element={<Dashboard />} />
               <Route path="/profile" element={<Lazy Page={UserProfile} />} />
               <Route path="/registro/:id" element={<Lazy Page={Registro} />} />
+              <Route path="/nao-sabe-ler" element={<Lazy Page={NaoSabeLer} />} />
               <Route path="/meu-plano" element={<Lazy Page={MinhaConta} />} />
               <Route
                 path="/administracao"
