@@ -3,6 +3,7 @@ import dp from "../assets/images/dp.png";
 import FullScreenButton from "./FullScreenButton";
 import ThemeToggle from "./ThemeToggle";
 import Relogio from "../tres1/Relogio";
+import { useNomeConta } from "../tres1/nomeConta";
 import { useNavigate } from "react-router";
 import Parse from "parse";
 import { useWindowSize } from "../hook/useWindowSize";
@@ -25,7 +26,7 @@ const Header = ({ isConsole, setIsLoggingOut }) => {
   const { width } = useWindowSize();
   const dispatch = useDispatch();
   const isSidebarVisible = useSelector((state) => state.sidebar.isOpen);
-  const username = localStorage.getItem("username") || "";
+  const username = useNomeConta();
   const image = localStorage.getItem("profileImg") || dp;
   const [isOpen, setIsOpen] = useState(false);
   const [applogo, setAppLogo] = useState("");

@@ -4,6 +4,7 @@ import Submenu from "./SubMenu";
 import dp from "../../assets/images/dp.png";
 import Parse from "parse";
 import sidebarList, { menuDono, subSetting } from "../../json/menuJson";
+import { marcarDono, useNomeConta } from "../../tres1/nomeConta";
 import { useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
@@ -22,7 +23,7 @@ const Sidebar = () => {
   const isOpen = useSelector((state) => state.sidebar.isOpen);
   const [menuList, setmenuList] = useState([]);
   const [submenuOpen, setSubmenuOpen] = useState(false);
-  const username = localStorage.getItem("username");
+  const username = useNomeConta();
   const image = localStorage.getItem("profileImg") || dp;
   const sidebarNavigationLabel = getSidebarNavigationLabel();
   const tenantname = localStorage.getItem("Extand_Class")
@@ -62,8 +63,13 @@ const Sidebar = () => {
         // O servidor só responde a esta pergunta para o dono do sistema.
         if (userRole === "contracts_Admin") {
           Parse.Cloud.run("admsituacao")
-            .then(() => setmenuList([...newSidebarList, menuDono]))
-            .catch(() => {});
+            .then(() => {
+              setmenuList([...newSidebarList, menuDono]);
+              marcarDono(true);
+            })
+            .catch(() => marcarDono(false));
+        } else {
+          marcarDono(false);
         }
       }
     } catch (e) {
