@@ -422,11 +422,15 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
     if (descompactado > 40e6) throw ilegivel();
     return cru;
   };
-  // Procura "N G obj" em tempo linear: acha cada "obj" e olha só um pedaço curto antes dele.
+  // Procura "N G obj" em tempo linear e sem limite de distância: qualquer "obj" que venha depois de
+  // espaços e de um algarismo é recusado (conteúdo de verdade de uma página não tem isso).
+  const ESPACOS = new Set([0, 9, 10, 12, 13, 32]);
   const temCabecalho = bytes => {
-    const t = Buffer.from(bytes).toString('latin1');
+    const t = Buffer.from(bytes);
     for (let k = t.indexOf('obj'); k >= 0; k = t.indexOf('obj', k + 3)) {
-      if (/\d[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+$/.test(t.slice(Math.max(0, k - 40), k))) return true;
+      let j = k - 1;
+      while (j >= 0 && ESPACOS.has(t[j])) j--;
+      if (j < k - 1 && j >= 0 && t[j] >= 48 && t[j] <= 57) return true;
     }
     return false;
   };
