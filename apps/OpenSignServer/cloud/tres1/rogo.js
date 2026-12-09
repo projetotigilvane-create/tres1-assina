@@ -69,7 +69,7 @@ export async function rogoCodigo(request) {
   await registrar(doc.id, 'codigo', {
     request,
     nome: c.nome,
-    detalhe: `Por WhatsApp, para o cliente que não sabe assinar, entregue por quem enviou (${user.get('email')})`,
+    detalhe: `Para o cliente que não sabe assinar, entregue por quem enviou (${user.get('email')})`,
   });
   return { codigo, telefone: c.telefone };
 }
@@ -102,7 +102,7 @@ export async function rogoEntrar(request) {
   const chave = randomBytes(24).toString('hex');
   const acessos = [...(c.acessos || []).filter(a => a.expira > new Date()).slice(-4), { hash: hex(chave), expira: new Date(Date.now() + ACESSO) }];
   await tabela('rogo').updateOne({ _id: docId }, { $set: { acessos } });
-  await registrar(docId, 'codigoCerto', { request, nome: c.nome, detalhe: 'Por WhatsApp, cliente que não sabe assinar' });
+  await registrar(docId, 'codigoCerto', { request, nome: c.nome, detalhe: 'Pelo link do aceite, cliente que não sabe assinar' });
   return { chave };
 }
 

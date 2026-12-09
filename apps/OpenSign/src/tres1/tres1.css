@@ -153,3 +153,9 @@
 .t1-aceite-pdf { max-height: 50dvh; overflow: auto; border: 1px solid #c9d7ec; border-radius: 0.5rem; background: #eef2f8; display: grid; justify-items: center; gap: 0.5rem; padding: 0.5rem 0; }
 .t1-rogo { padding: 1rem 1.25rem; border-top: 1px solid var(--os-line-dark); }
 .t1-rogo .t1-pagina { padding: 0; background: none; }
+.t1-rogo-envio { display: grid; gap: .6rem; margin-top: 1rem; max-width: 34rem; }
+.t1-rogo-envio p { margin: 0; }
+.t1-copiar { display: flex; gap: .5rem; align-items: stretch; }
+.t1-copiar input { flex: 1; min-width: 0; padding: .55rem .7rem; border: 1px solid var(--os-line-dark); border-radius: .5rem; background: #fff; font: inherit; }
+.t1-copiar .t1-botao { white-space: nowrap; }
+.t1-dica { font-size: .875rem; opacity: .8; }
