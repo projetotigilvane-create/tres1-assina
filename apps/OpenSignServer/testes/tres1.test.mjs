@@ -909,8 +909,14 @@ function assinarNoGov(pdf, { nome = 'MARIA TESTE:12345678909', emissor = RAIZ, q
   const quem = certificadoDe(nome, emissor);
   const vaga = 'R'.repeat(10);
   const tamanho = 8192;
+  // Revisão acrescentada como um assinador de verdade: objeto, índice (xref), trailer e startxref.
+  const texto = pdf.toString('latin1');
+  const raiz = [...texto.matchAll(/\/Root\s+(\d+ \d+ R)/g)].pop()[1];
+  const anterior = [...texto.matchAll(/startxref\s+(\d+)/g)].pop()?.[1];
+  const objeto = `\n9000 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange [0 ${vaga} ${vaga} ${vaga}] /Contents <${'0'.repeat(tamanho * 2)}> >>\nendobj\n`;
+  const indice = pdf.length + objeto.length;
   const corpo = Buffer.from(
-    `\n9000 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange [0 ${vaga} ${vaga} ${vaga}] /Contents <${'0'.repeat(tamanho * 2)}> >>\nendobj\n%%EOF\n`,
+    `${objeto}xref\n9000 1\n${String(pdf.length + 1).padStart(10, '0')} 00000 n\r\ntrailer\n<< /Size 9001 /Root ${raiz}${anterior ? ` /Prev ${anterior}` : ''} >>\nstartxref\n${indice}\n%%EOF\n`,
     'latin1'
   );
   let arq = Buffer.concat([pdf, corpo]);

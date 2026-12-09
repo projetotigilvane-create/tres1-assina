@@ -252,18 +252,11 @@ export function conferirGovbr(original, enviado) {
 
 // O acréscimo do gov.br pode pôr o campo e a figura da assinatura, mas não mudar o que a página mostra.
 export async function conferirPaginas(original, enviado) {
-  const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream, PDFObjectParser } = await import('pdf-lib');
+  const pdf = await import('pdf-lib');
+  const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef, PDFRawStream, PDFStream } = pdf;
   const mudou = () =>
     erro('Este PDF foi alterado além da assinatura do gov.br. Baixe o documento de novo e assine sem outras mudanças.');
   const antes = await PDFDocument.load(original, { updateMetadata: false });
-  const acrescimo = enviado.subarray(original.length);
-  const ler = texto => {
-    try {
-      return PDFObjectParser.forBytes(Buffer.from(texto, 'latin1'), antes.context).parseObject();
-    } catch {
-      return null;
-    }
-  };
   const N = k => PDFName.of(k.replace(/^\//, ''));
   const nome = (d, k) => (d instanceof PDFDict ? String(d.get(N(k)) || '') : '');
   const igual = (a, b) => String(a ?? '').replace(/\s+/g, ' ') === String(b ?? '').replace(/\s+/g, ' ');
@@ -275,26 +268,22 @@ export async function conferirPaginas(original, enviado) {
     }
   };
 
-  // 1. O começo do documento (/Root) continua o mesmo e não há criptografia. Confere o arquivo
-  // acrescentado inteiro, sem pular nada, e também os nomes disfarçados com #xx (ex.: /R#6Fot).
-  const bruto = acrescimo.toString('latin1');
-  const decodificar = t => t.replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-  const IMPORTANTES = /^\/(Root|Encrypt|Prev|XRefStm|Type|ObjStm|XRef|Catalog|Pages|Page|Kids|Parent|Contents|Resources|Annots|AcroForm|Filter|DecodeParms|Length|N|First|Extends)$/;
-  for (const [n] of bruto.matchAll(/\/[^\s/<>[\]()%{}]*#[0-9A-Fa-f]{2}[^\s/<>[\]()%{}]*/g)) {
-    if (IMPORTANTES.test(decodificar(n))) throw mudou();
-  }
-  if (/\/Encrypt\b/.test(bruto)) throw mudou();
+  // 1. Leitura estrita do acréscimo (ver lerAcrescimo): o início do documento (/Root) continua o mesmo,
+  // sem criptografia, e o índice do arquivo só aponta para objetos conferidos aqui.
   const raiz = antes.context.trailerInfo.Root.objectNumber;
-  const raizes = [...bruto.matchAll(/\/Root\s*(\d+)\s+(\d+)\s+R/g)];
-  if (raizes.length !== (bruto.match(/\/Root\b/g) || []).length) throw mudou();
-  if (raizes.some(m => Number(m[1]) !== raiz || m[2] !== '0')) throw mudou();
+  const { objetos, trailers } = lerAcrescimo(original, enviado.subarray(original.length), antes.context, pdf);
+  for (const t of trailers) {
+    const r = t.get(N('Root'));
+    if (!(r instanceof PDFRef) || r.objectNumber !== raiz || r.generationNumber !== 0) throw mudou();
+    if (t.get(N('Encrypt')) !== undefined || t.get(N('XRefStm')) !== undefined) throw mudou();
+  }
 
-  // 2. Objetos escritos no acréscimo. Um mesmo número pode aparecer mais de uma vez (o leitor de PDF
-  // escolhe pelo índice do arquivo): todas as versões são conferidas, não só a última.
+  // 2. Objetos escritos no acréscimo. Um mesmo número pode aparecer mais de uma vez:
+  // todas as versões são conferidas, não só a última.
   const novos = new Map();
-  for (const { num, gen, texto } of objetosAcrescentados(acrescimo)) {
+  for (const { num, gen, obj } of objetos) {
     if (gen !== 0) throw mudou();
-    novos.set(num, [...(novos.get(num) || []), ler(texto)]);
+    novos.set(num, [...(novos.get(num) || []), obj]);
   }
   const velho = num => antes.context.lookup(PDFRef.of(num, 0));
   const versoes = v =>
@@ -342,7 +331,7 @@ export async function conferirPaginas(original, enviado) {
       if (/^\/(Catalog|Pages|Page)$/.test(tipo)) throw mudou();
       continue; // objeto novo: só vale se algo permitido apontar para ele
     }
-    if (antigo instanceof PDFRawStream || antigo instanceof PDFStream || !novo) throw mudou();
+    if (antigo instanceof PDFRawStream || antigo instanceof PDFStream || novo instanceof PDFRawStream) throw mudou();
     const pagina = paginas.get(num);
     if (pagina) {
       // A página só pode ganhar campos de assinatura na lista de anotações.
@@ -374,42 +363,245 @@ export async function conferirPaginas(original, enviado) {
   }
 }
 
-// Lê os objetos escritos no acréscimo, inclusive os guardados compactados (/ObjStm).
-function objetosAcrescentados(bytes) {
-  const texto = bytes.toString('latin1');
-  const lista = [];
-  const re = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
-  let m;
-  while ((m = re.exec(texto)) && lista.length < 5000) {
-    const num = Number(m[1]);
-    const corpo = m[3];
-    const dict = corpo.split(/\bstream\r?\n/)[0];
-    lista.push({ num, gen: Number(m[2]), texto: dict });
-    if (/\/Type\s*\/ObjStm\b/.test(dict)) {
-      // Só o formato comum (FlateDecode, sem ajustes): outro formato poderia esconder objetos.
-      const filtro = /\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(dict)?.[1]?.replace(/[\s[\]]/g, '');
-      if ((filtro && filtro !== '/FlateDecode') || /\/DecodeParms|\/Extends/.test(dict)) {
-        throw erro('Não conseguimos ler este PDF. Envie o arquivo exatamente como o gov.br devolveu.');
+// Lê o acréscimo do jeito estrito, como um leitor de PDF: cada trecho tem de ser um objeto, um índice
+// (xref, em tabela ou compactado), um trailer, startxref ou %%EOF; comentários e sobras são recusados.
+// Os objetos guardados compactados (/ObjStm) são abertos, e cada entrada do índice precisa apontar
+// exatamente para um objeto lido aqui. Assim não há como esconder uma versão que só outro leitor veria.
+function lerAcrescimo(original, acrescimo, context, pdf) {
+  const { PDFObjectParser, PDFDict, PDFArray, PDFName, PDFNumber, PDFRawStream } = pdf;
+  const ilegivel = () => erro('Não conseguimos ler este PDF. Envie o arquivo exatamente como o gov.br devolveu.');
+  const base = original.length;
+  const txt = acrescimo.toString('latin1');
+  const leitor = PDFObjectParser.forBytes(acrescimo, context);
+  const ESPACO = /[\0\t\n\f\r ]*/y;
+  const objetos = []; // { num, gen, obj }
+  const inicios = new Map(); // posição no arquivo -> "num gen"
+  const comprimidos = new Map(); // "fluxo:posição" -> num
+  const trailers = [];
+  const indices = new Set(); // posições no arquivo dos índices lidos
+  const entradas = []; // { num, tipo, a, b }
+  const saltos = []; // valores de startxref
+  const N = k => PDFName.of(k);
+  const direto = (d, k, tipo) => {
+    const v = d.get(N(k));
+    if (v !== undefined && !(v instanceof tipo)) throw ilegivel();
+    return v;
+  };
+  // Nome com # que a biblioteca não decodificou (ex.: #6f minúsculo) seria lido diferente por outro leitor.
+  const semDisfarce = o => {
+    if (o instanceof PDFName && o.decodeText().includes('#')) throw ilegivel();
+    if (o instanceof PDFRawStream) semDisfarce(o.dict);
+    if (o instanceof PDFArray) o.asArray().forEach(semDisfarce);
+    if (o instanceof PDFDict) for (const [k, v] of o.entries()) semDisfarce(k), semDisfarce(v);
+  };
+  const lerObjeto = (bytes, at) => {
+    const p = bytes === acrescimo ? leitor : PDFObjectParser.forBytes(bytes, context);
+    p.bytes.moveTo(at);
+    try {
+      return [p.parseObject(), p.bytes.offset()];
+    } catch {
+      throw ilegivel();
+    }
+  };
+  const flate = (s, dict) => {
+    const filtro = direto(dict, 'Filter', PDFName);
+    if (!filtro || filtro.asString() !== '/FlateDecode') throw ilegivel();
+    try {
+      return inflateSync(s.contents, { maxOutputLength: 20e6 });
+    } catch {
+      throw ilegivel();
+    }
+  };
+
+  let i = 0;
+  const pular = () => {
+    for (;;) {
+      ESPACO.lastIndex = i;
+      ESPACO.exec(txt);
+      i = ESPACO.lastIndex;
+      if (!txt.startsWith('%%EOF', i)) return;
+      i += 5;
+    }
+  };
+  for (let voltas = 0; ; voltas++) {
+    if (voltas > 20000) throw ilegivel();
+    pular();
+    if (i >= txt.length) break;
+    const cab = /(\d+)[\0\t\n\f\r ]+(\d+)[\0\t\n\f\r ]+obj(?=[\0\t\n\f\r <[/(%])/y;
+    cab.lastIndex = i;
+    let m = cab.exec(txt);
+    if (m) {
+      const onde = base + i;
+      const [obj, fim] = lerObjeto(acrescimo, cab.lastIndex);
+      i = fim;
+      pular();
+      if (!txt.startsWith('endobj', i)) throw ilegivel();
+      i += 6;
+      if (obj instanceof PDFRawStream) {
+        // O tamanho precisa ser direto e exato (senão a biblioteca "adivinha" onde o trecho acaba).
+        const tam = direto(obj.dict, 'Length', PDFNumber);
+        if (!tam || tam.asNumber() !== obj.contents.length) throw ilegivel();
       }
-      const inicio = m.index + m[0].indexOf('stream') + 'stream'.length;
-      const dados = bytes.subarray(inicio + (texto[inicio] === '\r' ? 2 : 1), m.index + m[0].lastIndexOf('endstream'));
-      let cru;
-      try {
-        cru = filtro ? inflateSync(dados, { maxOutputLength: 20e6 }) : dados;
-      } catch {
-        throw erro('Não conseguimos ler este PDF. Envie o arquivo exatamente como o gov.br devolveu.');
+      semDisfarce(obj);
+      objetos.push({ num: Number(m[1]), gen: Number(m[2]), obj, onde });
+      inicios.set(onde, `${m[1]} ${m[2]}`);
+      continue;
+    }
+    if (txt.startsWith('xref', i)) {
+      indices.add(base + i);
+      i += 4;
+      const secao = /[\0\t\n\f\r ]*(\d+) (\d+)[ ]*\r?\n/y;
+      const linha = /(\d{10}) (\d{5}) ([nf])(?: \r| \n|\r\n|\n)/y;
+      for (;;) {
+        secao.lastIndex = i;
+        const s = secao.exec(txt);
+        if (!s) break;
+        i = secao.lastIndex;
+        for (let k = 0; k < Number(s[2]); k++) {
+          linha.lastIndex = i;
+          const e = linha.exec(txt);
+          if (!e) throw ilegivel();
+          i = linha.lastIndex;
+          entradas.push({ num: Number(s[1]) + k, tipo: e[3] === 'n' ? 1 : 0, a: Number(e[1]), b: Number(e[2]) });
+        }
       }
-      const n = Number(/\/N\s+(\d+)/.exec(corpo)?.[1] || 0);
-      const primeiro = Number(/\/First\s+(\d+)/.exec(corpo)?.[1] || 0);
-      const cab = cru.subarray(0, primeiro).toString('latin1').trim().split(/\s+/).map(Number);
-      for (let i = 0; i < Math.min(n, 5000); i++) {
-        const de = primeiro + cab[i * 2 + 1];
-        const ate = i + 1 < n ? primeiro + cab[i * 2 + 3] : cru.length;
-        lista.push({ num: cab[i * 2], gen: 0, texto: cru.subarray(de, ate).toString('latin1') });
+      continue;
+    }
+    if (txt.startsWith('trailer', i)) {
+      const [t, fim] = lerObjeto(acrescimo, i + 7);
+      if (!(t instanceof PDFDict)) throw ilegivel();
+      semDisfarce(t);
+      trailers.push(t);
+      i = fim;
+      continue;
+    }
+    const sx = /startxref[\0\t\n\f\r ]+(\d+)/y;
+    sx.lastIndex = i;
+    if ((m = sx.exec(txt))) {
+      saltos.push(Number(m[1]));
+      i = sx.lastIndex;
+      continue;
+    }
+    throw ilegivel();
+  }
+
+  // Objetos compactados e índices compactados.
+  for (const { num, obj, onde } of [...objetos]) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    const tipo = obj.dict.get(N('Type'));
+    if (tipo !== undefined && !(tipo instanceof PDFName)) throw ilegivel();
+    const t = tipo?.asString();
+    if (t === '/ObjStm') {
+      if (obj.dict.get(N('DecodeParms')) !== undefined || obj.dict.get(N('Extends')) !== undefined) throw ilegivel();
+      const n = direto(obj.dict, 'N', PDFNumber)?.asNumber();
+      const primeiro = direto(obj.dict, 'First', PDFNumber)?.asNumber();
+      const cru = flate(obj, obj.dict);
+      if (!Number.isInteger(n) || !Number.isInteger(primeiro) || n < 0 || n > 5000 || primeiro > cru.length) throw ilegivel();
+      const cab = cru.subarray(0, primeiro).toString('latin1').trim();
+      const nums = cab ? cab.split(/[\0\t\n\f\r ]+/) : [];
+      if (nums.length !== n * 2 || nums.some(x => !/^\d+$/.test(x))) throw ilegivel();
+      let anterior = -1;
+      for (let k = 0; k < n; k++) {
+        const numero = Number(nums[k * 2]);
+        const pos = Number(nums[k * 2 + 1]);
+        if (pos <= anterior || primeiro + pos >= cru.length) throw ilegivel();
+        anterior = pos;
+        const [dentro] = lerObjeto(cru, primeiro + pos);
+        if (dentro instanceof PDFRawStream) throw ilegivel();
+        semDisfarce(dentro);
+        objetos.push({ num: numero, gen: 0, obj: dentro, onde: null });
+        comprimidos.set(`${num}:${k}`, numero);
+      }
+    } else if (t === '/XRef') {
+      indices.add(onde);
+      trailers.push(obj.dict);
+      const W = direto(obj.dict, 'W', PDFArray)?.asArray().map(x => (x instanceof PDFNumber ? x.asNumber() : NaN));
+      const tamanho = direto(obj.dict, 'Size', PDFNumber)?.asNumber();
+      const faixa = direto(obj.dict, 'Index', PDFArray)?.asArray().map(x => (x instanceof PDFNumber ? x.asNumber() : NaN)) ?? [0, tamanho];
+      if (!W || W.length !== 3 || W.some(x => !Number.isInteger(x) || x < 0 || x > 8) || faixa.some(x => !Number.isInteger(x))) throw ilegivel();
+      let dados = flate(obj, obj.dict);
+      const largura = W[0] + W[1] + W[2];
+      const parms = obj.dict.get(N('DecodeParms'));
+      if (parms !== undefined) {
+        if (!(parms instanceof PDFDict)) throw ilegivel();
+        const pred = direto(parms, 'Predictor', PDFNumber)?.asNumber() ?? 1;
+        const colunas = direto(parms, 'Columns', PDFNumber)?.asNumber() ?? 1;
+        if (pred >= 10) {
+          if (colunas !== largura) throw ilegivel();
+          dados = desfazerPng(dados, colunas, ilegivel);
+        } else if (pred !== 1) throw ilegivel();
+      }
+      if (dados.length % largura) throw ilegivel();
+      const campo = (pos, w, padrao) => {
+        if (!w) return padrao;
+        let v = 0;
+        for (let k = 0; k < w; k++) v = v * 256 + dados[pos + k];
+        return v;
+      };
+      let pos = 0;
+      for (let f = 0; f < faixa.length; f += 2) {
+        for (let k = 0; k < faixa[f + 1]; k++) {
+          if (pos + largura > dados.length) throw ilegivel();
+          entradas.push({
+            num: faixa[f] + k,
+            tipo: campo(pos, W[0], 1),
+            a: campo(pos + W[0], W[1], 0),
+            b: campo(pos + W[0] + W[1], W[2], 0),
+          });
+          pos += largura;
+        }
       }
     }
   }
-  return lista;
+
+  // O índice só pode apontar para o que foi lido aqui.
+  const ultimoAntes = Number(/startxref[\0\t\n\f\r ]+(\d+)[\0\t\n\f\r ]*%%EOF[\0\t\n\f\r ]*$/.exec(original.subarray(-1024).toString('latin1'))?.[1]);
+  if (!saltos.length || !trailers.length) throw ilegivel();
+  if (saltos.some(s => !indices.has(s))) throw ilegivel();
+  for (const t of trailers) {
+    const prev = t.get(N('Prev'));
+    if (prev !== undefined && !(prev instanceof PDFNumber && (prev.asNumber() === ultimoAntes || indices.has(prev.asNumber())))) {
+      throw ilegivel();
+    }
+  }
+  for (const e of entradas) {
+    if (e.tipo === 0) {
+      if (e.num !== 0) throw ilegivel(); // apagar um objeto que já existia mudaria o documento
+    } else if (e.tipo === 1) {
+      if (inicios.get(e.a) !== `${e.num} ${e.b}`) throw ilegivel();
+    } else if (e.tipo === 2) {
+      if (comprimidos.get(`${e.a}:${e.b}`) !== e.num) throw ilegivel();
+    } else throw ilegivel();
+  }
+  return { objetos, trailers };
+}
+
+// Desfaz o "previsor PNG" usado nos índices compactados (cada linha começa com o tipo de ajuste).
+function desfazerPng(dados, colunas, ilegivel) {
+  const linha = colunas + 1;
+  if (dados.length % linha) throw ilegivel();
+  const saida = Buffer.alloc((dados.length / linha) * colunas);
+  for (let r = 0; r < dados.length / linha; r++) {
+    const tipo = dados[r * linha];
+    for (let c = 0; c < colunas; c++) {
+      const x = dados[r * linha + 1 + c];
+      const esq = c > 0 ? saida[r * colunas + c - 1] : 0;
+      const cima = r > 0 ? saida[(r - 1) * colunas + c] : 0;
+      const diag = r > 0 && c > 0 ? saida[(r - 1) * colunas + c - 1] : 0;
+      let v;
+      if (tipo === 0) v = x;
+      else if (tipo === 1) v = x + esq;
+      else if (tipo === 2) v = x + cima;
+      else if (tipo === 3) v = x + ((esq + cima) >> 1);
+      else if (tipo === 4) {
+        const p = esq + cima - diag;
+        const pa = Math.abs(p - esq), pb = Math.abs(p - cima), pc = Math.abs(p - diag);
+        v = x + (pa <= pb && pa <= pc ? esq : pb <= pc ? cima : diag);
+      } else throw ilegivel();
+      saida[r * colunas + c] = v & 255;
+    }
+  }
+  return saida;
 }
 
 // O primeiro nome do certificado tem de ser o da pessoa cadastrada para assinar.
