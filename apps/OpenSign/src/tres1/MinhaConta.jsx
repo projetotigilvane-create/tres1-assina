@@ -2,6 +2,7 @@ import confirmar from "./confirmar";
 import { useEffect, useState } from "react";
 import { chamar, data, diaBr, reais } from "./comum";
 import "./tres1.css";
+import Raposinha from "./Raposinha";
 
 export default function MinhaConta() {
   const [conta, setConta] = useState();
@@ -35,6 +36,9 @@ export default function MinhaConta() {
   return (
     <div className="t1-pagina">
       <h1>Meu plano</h1>
+      <Raposinha chave="meu-plano" pequena falar="Aqui você vê o seu plano e quantos documentos ainda pode mandar neste mês.">
+        📊 Aqui você vê o seu <b>plano</b> e quantos documentos ainda pode mandar neste mês.
+      </Raposinha>
       <dl className="t1-ficha">
         <div>
           <dt>Plano</dt>

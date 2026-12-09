@@ -3,6 +3,7 @@ import Parse from "parse";
 import axios from "axios";
 import reportJson, { extraCols } from "../json/ReportJson";
 import { useParams } from "react-router";
+import Raposinha from "../tres1/Raposinha";
 import PageNotFound from "./PageNotFound";
 import Loader from "../primitives/Loader";
 import Contactbook from "../reports/contact/Contactbook";
@@ -11,6 +12,16 @@ import TemplatesReport from "../reports/template/TemplatesReport";
 import DocumentsReport from "../reports/document/DocumentsReport";
 import { templateReportTour } from "../json/ReportTour";
 import { withSessionValidation } from "../utils";
+
+// Dica da raposinha em cada lista de documentos.
+const DICAS_LISTA = {
+  "1MwEuxLEkF": "⏳ Aqui ficam os documentos que ainda faltam assinar. Toque no relógio 🕘 para ver quem já assinou e mandar o link de novo.",
+  "4Hhwbp482K": "✍️ Estes documentos esperam a SUA assinatura. Toque em Assinar.",
+  kQUoW4hUXz: "🎉 Documentos que todo mundo já assinou. Toque em Baixar para guardar o PDF final.",
+  ByHuevtCFY: "📝 Rascunhos: documentos que você começou e ainda não mandou. Toque para continuar.",
+  UPr2Fm5WY3: "🚫 Alguém recusou estes documentos. Abra para ver o motivo.",
+  zNqBHXHsYH: "⌛ Estes documentos venceram antes de todos assinarem. Dá para mandar de novo."
+};
 
 const Report = () => {
   const { id } = useParams();
@@ -332,7 +343,14 @@ const Report = () => {
               tourData={tourData}
             />
           ) : reportName ? (
-            <DocumentsReport {...commonProps} report_help={reporthelp} />
+            <>
+              {DICAS_LISTA[id] && (
+                <Raposinha key={id} chave={`lista-${id}`} pequena falar={DICAS_LISTA[id].replace(/[^\p{L}\p{N}\s.,!?]/gu, "")}>
+                  {DICAS_LISTA[id]}
+                </Raposinha>
+              )}
+              <DocumentsReport {...commonProps} report_help={reporthelp} />
+            </>
           ) : (
             <PageNotFound prefix={"Report"} />
           )}

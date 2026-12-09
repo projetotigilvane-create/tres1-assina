@@ -34,12 +34,42 @@ import { useTranslation } from "react-i18next";
 import { useDispatch } from "react-redux";
 import { sessionStatus } from "../redux/reducers/userReducer";
 import { withSessionValidation } from "../utils";
+import Raposinha from "../tres1/Raposinha";
 import {
   clearAcroFields,
   isPdfPasswordProtected
 } from "../utils/acroFieldExtractor";
 
 // `Form` render all type of Form on this basis of their provided in path
+// Dicas da raposinha em cada formulário.
+const DICAS_FORM = {
+  "Request Signatures": {
+    fala: "Escolha o PDF, dê um nome e coloque quem vai assinar. Cliente que não sabe ler? Coloque três pessoas: quem assina por ele e duas testemunhas.",
+    texto: (
+      <>
+        📄 Escolha o PDF, dê um nome e coloque <b>quem vai assinar</b>. Cliente que não sabe ler? Coloque{" "}
+        <b>3 pessoas</b>: quem assina por ele e 2 testemunhas.
+      </>
+    )
+  },
+  "Sign Yourself": {
+    fala: "Escolha o PDF e toque em Próximo. Depois coloque a sua assinatura no lugar certo.",
+    texto: (
+      <>
+        ✍️ Escolha o PDF e toque em <b>Próximo</b>. Depois coloque a sua assinatura no lugar certo.
+      </>
+    )
+  },
+  "New Template": {
+    fala: "Modelo é para o documento que você manda sempre igual. Monte uma vez e use quantas vezes quiser.",
+    texto: (
+      <>
+        📋 Modelo é para o documento que você manda <b>sempre igual</b>. Monte uma vez e use quantas vezes quiser.
+      </>
+    )
+  }
+};
+
 function Form() {
   const { id } = useParams();
 
@@ -828,6 +858,11 @@ const Forms = (props) => {
                 </div>
               )}
             </div>
+            {DICAS_FORM[props.title] && (
+              <Raposinha chave={`form-${props.title}`} pequena falar={DICAS_FORM[props.title].fala}>
+                {DICAS_FORM[props.title].texto}
+              </Raposinha>
+            )}
             {fileload && (
               <div className="flex items-center gap-x-2">
                 <div className="h-2 rounded-full w-[200px] md:w-[400px] bg-gray-200">

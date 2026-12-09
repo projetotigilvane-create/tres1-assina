@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import SelectLanguage from "../components/pdf/SelectLanguage";
 import LoaderWithMsg from "../primitives/LoaderWithMsg";
 import { codigoRecente, marcarCodigo } from "../tres1/lembrarCodigo";
+import Raposinha from "../tres1/Raposinha";
 
 function GuestLogin() {
   const { t, i18n } = useTranslation();
@@ -306,6 +307,20 @@ function GuestLogin() {
           <div className="t1-cartao">
             {appLogo && <img src={appLogo} className="t1-logo" alt="Logotipo" />}
             <h1>Assinar documento</h1>
+            <Raposinha
+              pequena
+              falar={
+                viaWhats
+                  ? "Digite os seis números do código que chegou na outra mensagem do WhatsApp."
+                  : "Toque no botão para receber um código no seu e-mail. Depois digite o código aqui."
+              }
+            >
+              {viaWhats ? (
+                <>🔢 Digite o <b>código de 6 números</b> que chegou na outra mensagem do WhatsApp.</>
+              ) : (
+                <>📧 Vou mandar um <b>código</b> para o seu e-mail. Depois é só digitar aqui.</>
+              )}
+            </Raposinha>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
