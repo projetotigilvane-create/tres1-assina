@@ -63,6 +63,14 @@ const sidebarList = [
     objectId: null,
     children: [
       {
+        icon: "fa-light fa-book",
+        title: "Ready templates",
+        target: "_self",
+        pageType: null,
+        description: "",
+        objectId: "modelos-prontos"
+      },
+      {
         icon: "fa-light fa-file-signature",
         title: "Create template",
         target: "_self",

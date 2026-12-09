@@ -204,3 +204,20 @@
 .t1-enviar-zap:hover { background: #ddf4e5; }
 .t1-enviar-codigo { font-size: .875rem; }
 .t1-enviar-codigo b { font-size: 1.1rem; letter-spacing: .15em; }
+
+/* Modelos prontos */
+.t1-galeria { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.t1-galeria button { width: 100%; height: 100%; display: grid; gap: .35rem; align-content: start; text-align: left; padding: 1rem; border-radius: 1rem; border: 1px solid #dfe7f3; background: #fff; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; color: inherit; }
+.t1-galeria button:hover { transform: translateY(-2px); border-color: #f56806; box-shadow: 0 6px 18px rgba(20, 52, 107, .08); }
+.t1-galeria button:focus-visible { outline: 3px solid #f56806; outline-offset: 2px; }
+.t1-galeria-icone { font-size: 2.2rem; line-height: 1; }
+.t1-galeria b { font-size: 1.05rem; }
+.t1-galeria-usar { margin-top: .3rem; color: #c24f00; font-weight: 700; font-size: .9rem; }
+.t1-modelo-form { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); max-width: 60rem; }
+.t1-modelo-form label { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; }
+.t1-modelo-form input, .t1-modelo-form textarea { padding: .55rem .7rem; border: 1px solid #c9d7ec; border-radius: .5rem; font: inherit; font-weight: 400; background: #fff; }
+.t1-campo-grande, .t1-opcoes, .t1-modelo-form .t1-acoes, .t1-modelo-form .t1-erro { grid-column: 1 / -1; }
+.t1-opcoes { border: 1px solid #dfe7f3; border-radius: .75rem; padding: .6rem 1rem; display: grid; gap: .4rem; }
+.t1-opcoes legend { font-weight: 700; padding: 0 .3rem; }
+.t1-opcoes .t1-marcar { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .t1-galeria button { transition: none; } .t1-galeria button:hover { transform: none; } }

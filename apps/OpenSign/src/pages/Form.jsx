@@ -858,6 +858,15 @@ const Forms = (props) => {
                 </div>
               )}
             </div>
+            {props.title === "New Template" && (
+              <button type="button" className="t1-rogo-cartao" onClick={() => navigate("/modelos-prontos")}>
+                <span aria-hidden="true">📚</span>
+                <span>
+                  <b>Usar um modelo pronto</b>
+                  <small>Procuração, contrato de honorários, ofício, recibo e mais: 10 modelos com os lugares de assinatura já marcados.</small>
+                </span>
+              </button>
+            )}
             {DICAS_FORM[props.title] && (
               <Raposinha chave={`form-${props.title}`} pequena falar={DICAS_FORM[props.title].fala}>
                 {DICAS_FORM[props.title].texto}
