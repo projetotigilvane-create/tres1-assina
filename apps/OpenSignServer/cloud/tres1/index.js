@@ -7,6 +7,7 @@ import { pessoaNoDocumento, registrarWhatsapp, verTrilha } from './trilha.js';
 import { anotarArquivo, conferirArquivos } from './arquivo.js';
 import { comTrava } from './trava.js';
 import { trocarEmail } from './trocaremail.js';
+import * as whatsapp from './whatsapp.js';
 import { antesDeEntrar, depoisDeEntrar, protegerPerfil, protegerUsuario } from './contas.js';
 
 Parse.Cloud.beforeSave('contracts_Users', protegerPerfil);
@@ -29,6 +30,11 @@ Parse.Cloud.define('codigotermos', termos.codigoTermos);
 Parse.Cloud.define('aceitartermos', termos.aceitarTermos);
 Parse.Cloud.define('trilha', verTrilha);
 Parse.Cloud.define('enviowhatsapp', registrarWhatsapp);
+Parse.Cloud.define('codigowhatsapp', whatsapp.codigoWhatsapp);
+Parse.Cloud.define('entrarwhatsapp', whatsapp.entrarWhatsapp);
+Parse.Cloud.define('situacaoselfie', whatsapp.situacaoSelfie);
+Parse.Cloud.define('selfie', whatsapp.guardarSelfie);
+Parse.Cloud.define('verselfie', whatsapp.verSelfie);
 Parse.Cloud.define('trocaremail', async r => {
   await pessoaNoDocumento(r, r.params.docId);
   return comTrava(r.params.docId, () => trocarEmail(r));

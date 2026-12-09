@@ -119,7 +119,12 @@ export default async function gerarFolha(docDetails) {
     campo('Termos aceitos', dataHora(ultimo('termos')?.em));
     campo('Endereço IP', assinou?.ip);
     campo('Aparelho', aparelho(assinou?.navegador));
-    campo('Documento e rosto', 'Não solicitados neste documento');
+    campo(
+      'Documento e rosto',
+      ultimo('selfie')
+        ? `Selfie tirada pela câmera em ${dataHora(ultimo('selfie').em)}. Guardada no servidor, fora deste PDF; o rosto não é conferido automaticamente`
+        : 'Não solicitados neste documento'
+    );
     if (imagem) {
       const img = await pdf.embedPng(imagem);
       const w = Math.min(130, (img.width / img.height) * 50);

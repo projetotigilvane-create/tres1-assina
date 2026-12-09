@@ -13,6 +13,7 @@ export const EVENTOS = {
   codigoCerto: 'Código recebido e confirmado',
   aberto: 'Documento aberto',
   termos: 'Termos lidos e aceitos',
+  selfie: 'Selfie tirada pela câmera',
   assinou: 'Documento lido e assinatura confirmada',
   falhou: 'Assinatura não concluída por falha',
   recusou: 'Assinatura recusada',
@@ -138,6 +139,8 @@ export async function verTrilha(request) {
     pessoas: (doc.get('Signers') || []).map(s => ({
       nome: s.get('Name'),
       email: s.get('Email'),
+      contato: s.id,
+      selfie: linhas.some(l => l.evento === 'selfie' && l.userId && l.userId === s.get('UserId')?.id),
       ...temposDe(linhas, { userId: s.get('UserId')?.id, email: s.get('Email') }),
     })),
     linhas: linhas.map(({ em, evento, nome, email, ip, detalhe }) => ({

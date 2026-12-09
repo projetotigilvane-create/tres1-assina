@@ -30,6 +30,10 @@ function GuestLogin() {
   const otpEmail = email?.toLowerCase().replace(/\s/g, "");
   const otpLocked = useOtpLockout(otpEmail);
   const [EnterOTP, setEnterOtp] = useState(false);
+  // Link mandado pelo WhatsApp: o código veio em outra mensagem, entregue por quem enviou.
+  const [viaWhats, setViaWhats] = useState(
+    () => new URLSearchParams(window.location.search).get("whats") === "1"
+  );
   const [loading, setLoading] = useState(false);
   const [isLoading, setIsLoading] = useState({
     isLoad: true,
@@ -170,6 +174,45 @@ function GuestLogin() {
     await SendOtp();
   };
 
+  // Guarda a sessão e abre o documento.
+  const concluirEntrada = async (entrada) => {
+    // Pelo WhatsApp quem confirmou foi o código (o servidor confere de novo ao assinar), não o e-mail.
+    const _user = viaWhats ? { ...entrada, emailVerified: true } : entrada;
+    await Parse.User.become(_user.sessionToken);
+    const parseId = localStorage.getItem("parseAppId");
+    if (_user) {
+      localStorage.setItem("accesstoken", _user?.sessionToken);
+      localStorage.setItem("UserInformation", JSON.stringify(_user));
+      localStorage.setItem(`Parse/${parseId}/currentUser`, JSON.stringify(_user));
+    }
+    const contractUserDetails = await contractUsers();
+    if (contractUserDetails && contractUserDetails.length > 0) {
+      localStorage.setItem("Extand_Class", JSON.stringify(contractUserDetails));
+    }
+    setLoading(false);
+    if (sendmail === "false") {
+      navigate(`/load/recipientSignPdf/${documentId}/${contactId}?sendmail=${sendmail}`);
+    } else {
+      navigate(`/load/recipientSignPdf/${documentId}/${contactId}`);
+    }
+  };
+
+  const entrarPeloWhats = async () => {
+    if (!/^\d{6}$/.test(OTP)) return alert("Digite os 6 números do código.");
+    setLoading(true);
+    try {
+      const r = await Parse.Cloud.run("entrarwhatsapp", {
+        docId: documentId,
+        contato: contactId,
+        codigo: OTP
+      });
+      await concluirEntrada(JSON.parse(JSON.stringify(r)));
+    } catch (error) {
+      setLoading(false);
+      alert(error.message || "Não conseguimos conferir o código. Tente de novo.");
+    }
+  };
+
   //verify OTP send on via email
   const VerifyOTP = async (e) => {
     e.preventDefault();
@@ -199,32 +242,7 @@ function GuestLogin() {
           alert(t("user-not-found"));
           setLoading(false);
         } else {
-          let _user = user.data.result;
-          await Parse.User.become(_user.sessionToken);
-          const parseId = localStorage.getItem("parseAppId");
-          if (_user) {
-            localStorage.setItem("accesstoken", _user?.sessionToken);
-            localStorage.setItem("UserInformation", JSON.stringify(_user));
-            localStorage.setItem(
-              `Parse/${parseId}/currentUser`,
-              JSON.stringify(_user)
-            );
-          }
-          const contractUserDetails = await contractUsers();
-          if (contractUserDetails && contractUserDetails.length > 0) {
-            localStorage.setItem(
-              "Extand_Class",
-              JSON.stringify(contractUserDetails)
-            );
-          }
-          setLoading(false);
-          if (sendmail === "false") {
-            navigate(
-              `/load/recipientSignPdf/${documentId}/${contactId}?sendmail=${sendmail}`
-            );
-          } else {
-            navigate(`/load/recipientSignPdf/${documentId}/${contactId}`);
-          }
+          await concluirEntrada(user.data.result);
         }
       } catch (error) {
         console.log("err ", error);
@@ -291,10 +309,26 @@ function GuestLogin() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                EnterOTP ? VerifyOTP(e) : SendOtp();
+                if (viaWhats) entrarPeloWhats();
+                else EnterOTP ? VerifyOTP(e) : SendOtp();
               }}
             >
-              {EnterOTP ? (
+              {viaWhats ? (
+                <label>
+                  Digite o código de 6 números que chegou na outra mensagem do WhatsApp
+                  <input
+                    className="t1-codigo"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={OTP}
+                    onChange={(e) => setOTP(e.target.value.replace(/\D/g, ""))}
+                    autoFocus
+                    required
+                  />
+                </label>
+              ) : EnterOTP ? (
                 <label>
                   Digite o código enviado para {email}
                   <small>Pode abrir o e-mail e voltar: o código vale por 10 minutos.</small>
@@ -317,18 +351,31 @@ function GuestLogin() {
                   <b>{email}</b>.
                 </p>
               )}
-              {otpLocked && (
+              {otpLocked && !viaWhats && (
                 <p className="t1-erro" role="alert">
                   {t("otp-locked")}
                 </p>
               )}
               <button
                 className="t1-botao"
-                disabled={isVerificationButtonDisabled}
+                disabled={viaWhats ? loading : isVerificationButtonDisabled}
               >
-                {loading ? "Aguarde" : EnterOTP ? "Continuar" : "Receber código"}
+                {loading ? "Aguarde" : EnterOTP || viaWhats ? "Continuar" : "Receber código"}
               </button>
-              {EnterOTP && (
+              {viaWhats && (
+                <button
+                  type="button"
+                  className="t1-link"
+                  onClick={() => {
+                    setOTP("");
+                    setViaWhats(false);
+                  }}
+                  disabled={loading}
+                >
+                  Prefiro receber o código por e-mail
+                </button>
+              )}
+              {EnterOTP && !viaWhats && (
                 <button
                   type="button"
                   className="t1-link"

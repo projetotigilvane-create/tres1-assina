@@ -9,6 +9,15 @@ export default function Registro() {
   const [r, setR] = useState();
   const [erro, setErro] = useState("");
   const [agora, setAgora] = useState(Date.now());
+  const [foto, setFoto] = useState(null);
+  const verSelfie = async (p) => {
+    try {
+      const f = await chamar("verselfie", { docId: id, contato: p.contato });
+      setFoto({ ...f, nome: p.nome });
+    } catch (e) {
+      setErro(e.message);
+    }
+  };
 
   useEffect(() => {
     const ler = () =>
@@ -46,12 +55,37 @@ export default function Registro() {
             {p.nome}
             <br />
             <small>{p.email}</small>
+            {p.selfie && (
+              <>
+                <br />
+                <button type="button" className="t1-link" onClick={() => verSelfie(p)}>
+                  Ver selfie
+                </button>
+              </>
+            )}
           </span>,
           dataHora(p.enviado),
           tempo(p, p.aberto),
           tempo(p, p.assinado)
         ])}
       />
+      {foto && (
+        <figure className="t1-selfie">
+          {foto.imagem ? (
+            <img src={foto.imagem} alt={`Selfie de ${foto.nome}`} className="t1-selfie-foto" />
+          ) : (
+            <p>Selfie não encontrada.</p>
+          )}
+          <button type="button" className="t1-link" onClick={() => setFoto(null)}>
+            Fechar a selfie de {foto.nome}
+          </button>
+        </figure>
+      )}
+      {erro && (
+        <p className="t1-erro" role="alert">
+          {erro}
+        </p>
+      )}
       <h2>Tudo o que aconteceu</h2>
       <Tabela
         nomes={["Data e hora", "O que aconteceu", "Quem", "IP"]}

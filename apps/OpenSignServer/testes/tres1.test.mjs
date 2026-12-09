@@ -1168,3 +1168,129 @@ trailer
   }
   assert.ok(!(await f('getDocument', { docId }, { sessao })).IsCompleted);
 });
+
+// Link do WhatsApp: código entregue por quem enviou, sessão só para este documento e selfie antes de assinar.
+const SELFIE = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(3000, 7), Buffer.from([0xff, 0xd9])]).toString('base64')}`;
+async function pelaWhatsapp() {
+  const e = await enviado();
+  const p = e.pessoas[0];
+  const { codigo } = await f('codigowhatsapp', { docId: e.docId, contato: p.id }, { sessao: e.dono.sessao });
+  const { sessionToken } = await f('entrarwhatsapp', { docId: e.docId, contato: p.id, codigo });
+  return { ...e, p, codigo, sessao: sessionToken };
+}
+// Chamada crua, para tentar passar a sessão por outros caminhos.
+const cru = async (caminho, corpo, tipo) =>
+  (await fetch(`${API}/${caminho}`, { method: 'POST', headers: { 'Content-Type': tipo, 'X-Forwarded-For': ipNovo() }, body: corpo })).json();
+
+test('WhatsApp: só quem enviou gera o código, e o código errado não entra', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  const outro = await cadastrar();
+  await assert.rejects(f('codigowhatsapp', { docId, contato: p.id }, { sessao: outro.sessao }), /Sem permissão/);
+  const { codigo } = await f('codigowhatsapp', { docId, contato: p.id }, { sessao: dono.sessao });
+  assert.match(codigo, /^\d{6}$/);
+  const errado = String((Number(codigo) + 1) % 1e6).padStart(6, '0');
+  await assert.rejects(f('entrarwhatsapp', { docId, contato: p.id, codigo: errado }), /Código errado/);
+  for (let i = 0; i < 4; i++) await f('entrarwhatsapp', { docId, contato: p.id, codigo: errado }).catch(() => {});
+  await assert.rejects(f('entrarwhatsapp', { docId, contato: p.id, codigo }), /bloqueado/);
+  const novo = (await f('codigowhatsapp', { docId, contato: p.id }, { sessao: dono.sessao })).codigo;
+  await assert.rejects(f('entrarwhatsapp', { docId, contato: { $ne: 1 }, codigo: novo }), /6 números|Documento|venceu|Pedido inválido/);
+  assert.ok((await f('entrarwhatsapp', { docId, contato: p.id, codigo: novo })).sessionToken);
+});
+
+test('WhatsApp: a sessão do código só abre e assina este documento', async () => {
+  const { dono, p, docId, sessao } = await pelaWhatsapp();
+  const outroDoc = await enviado();
+  const op = { sessao };
+  assert.equal((await chamar('users/me', {}, { ...op, metodo: 'GET' })).email, p.email);
+  assert.equal((await f('getDocument', { docId }, op)).objectId, docId);
+  const negado = /só para assinar o documento/;
+  await assert.rejects(f('getDocument', { docId: outroDoc.docId }, op), negado);
+  await assert.rejects(chamar('classes/contracts_Document', {}, { ...op, metodo: 'GET' }), negado);
+  await assert.rejects(chamar('classes/contracts_Contactbook', {}, { ...op, metodo: 'GET' }), negado);
+  await assert.rejects(chamar('batch', { requests: [] }, op), negado);
+  await assert.rejects(chamar('sessions', {}, { ...op, metodo: 'GET' }), negado);
+  await assert.rejects(f('getdefaultsignature', {}, op), negado);
+  await assert.rejects(f('trocaremail', { docId }, op), negado);
+  const me = await chamar('users/me', {}, { ...op, metodo: 'GET' });
+  await assert.rejects(chamar(`users/${me.objectId}`, { email: 'x@teste.local' }, { ...op, metodo: 'PUT' }), negado);
+  // A sessão escondida no corpo, em texto ou formulário, também é barrada.
+  const comoSdk = JSON.stringify({ _method: 'GET', _ApplicationId: 'opensign', _SessionToken: sessao });
+  for (const tipo of ['text/plain', 'multipart/form-data', 'application/octet-stream']) {
+    const r = await cru('classes/contracts_Document', comoSdk, tipo);
+    assert.match(r.error || '', negado, `${tipo}: ${JSON.stringify(r).slice(0, 200)}`);
+  }
+  const form = new URLSearchParams({ _method: 'GET', _ApplicationId: 'opensign', _SessionToken: sessao }).toString();
+  const r = await cru('classes/contracts_Document', form, 'application/x-www-form-urlencoded');
+  assert.match(r.error || '', negado, JSON.stringify(r).slice(0, 200));
+  // A sessão normal de quem enviou continua livre.
+  assert.ok(Array.isArray((await chamar('classes/contracts_Document', {}, { sessao: dono.sessao, metodo: 'GET' })).results));
+});
+
+test('WhatsApp: selfie autorizada antes de assinar, guardada fora do PDF e registrada', async () => {
+  const { dono, p, docId, sessao } = await pelaWhatsapp();
+  const op = { sessao };
+  assert.deepEqual(await f('situacaoselfie', { docId }, op), { precisa: true, feita: false });
+  assert.equal((await f('situacaotermos', { docId }, op)).precisaCodigo, false);
+  await f('aceitartermos', { docId, aceito: true }, op);
+  await assert.rejects(assinar(p, docId, sessao), /Tire a selfie/);
+  await assert.rejects(f('selfie', { docId, imagem: SELFIE }, op), /autoriza/);
+  await assert.rejects(f('selfie', { docId, imagem: 'data:image/png;base64,AAAA', autorizo: true }, op), /inválida/);
+  await f('selfie', { docId, imagem: SELFIE, autorizo: true }, op);
+  assert.deepEqual(await f('situacaoselfie', { docId }, op), { precisa: true, feita: true });
+  assert.equal((await assinar(p, docId, sessao)).status, 'success');
+  await assert.rejects(f('selfie', { docId, imagem: SELFIE, autorizo: true }, op), /já assinou/);
+  await assert.rejects(f('verselfie', { docId, contato: p.id }, op), /só para assinar/);
+  assert.equal((await f('verselfie', { docId, contato: p.id }, { sessao: dono.sessao })).imagem, SELFIE);
+  const t = await f('trilha', { docId }, { sessao: dono.sessao });
+  assert.equal(t.intacta, true);
+  const linha = e => t.linhas.find(l => l.evento === e);
+  assert.match(linha('Código recebido e confirmado').detalhe, /Por WhatsApp/);
+  assert.match(linha('Selfie tirada pela câmera').detalhe, /SHA-256/);
+  // Quem entrou pelo e-mail continua sem selfie.
+  const e = await enviado();
+  const s2 = await aceitar(e.pessoas[0], e.docId);
+  assert.deepEqual(await f('situacaoselfie', { docId: e.docId }, { sessao: s2 }), { precisa: false, feita: false });
+});
+
+test('WhatsApp: filtro escondido no endereço não abre outros cadastros', async () => {
+  const { p, sessao } = await pelaWhatsapp();
+  const me = await chamar('users/me', {}, { sessao, metodo: 'GET' });
+  const corpo = { _method: 'GET', where: { objectId: me.objectId } };
+  const negado = /só para assinar o documento/;
+  await assert.rejects(chamar(`classes/_User?where=${encodeURIComponent('{}')}`, corpo, { sessao }), negado);
+  await assert.rejects(chamar(`classes/contracts_Contactbook?where=${encodeURIComponent('{}')}`, { _method: 'GET', where: { objectId: p.id } }, { sessao }), negado);
+  assert.equal((await chamar('classes/_User', corpo, { sessao })).results.length, 1);
+});
+
+test('WhatsApp: sessão misturada, endereço extra, outro documento e rotas próprias são barrados', async () => {
+  const { dono, p, docId, sessao } = await pelaWhatsapp();
+  const outro = await enviado();
+  const negado = /só para assinar o documento/;
+  // Documento certo no corpo e outro no endereço (o Parse usaria o do endereço).
+  await assert.rejects(chamar(`functions/getDocument?docId=${outro.docId}`, { docId }, { sessao }), negado);
+  // Abrir o outro documento pelo aviso de "visto".
+  await assert.rejects(f('triggerevent', { event: 'viewed', body: { objectId: outro.docId } }, { sessao }), negado);
+  await f('triggerevent', { event: 'viewed', body: { objectId: docId } }, { sessao });
+  // Sessão normal num cabeçalho e a restrita no outro.
+  const misturada = async (a, b) =>
+    (await fetch(`${API}/functions/getDrive`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Parse-Application-Id': 'opensign', 'X-Parse-Session-Token': a, sessiontoken: b },
+      body: '{}',
+    })).json();
+  assert.match((await misturada(dono.sessao, sessao)).error || '', negado);
+  assert.match((await misturada(sessao, dono.sessao)).error || '', negado);
+  // Busca do próprio cadastro trazendo dados junto.
+  await assert.rejects(chamar('classes/contracts_Contactbook', { _method: 'GET', where: { objectId: p.id }, include: 'CreatedBy' }, { sessao }), negado);
+  // Rotas fora do Parse.
+  const rota = await fetch(`${API.replace('/app', '')}/docxtopdf`, { method: 'POST', headers: { sessiontoken: sessao } });
+  assert.equal(rota.status, 403);
+});
+
+test('WhatsApp: pedir o escritório de quem enviou devolve vazio, sem erro', async () => {
+  const { dono, sessao } = await pelaWhatsapp();
+  const me = await chamar('users/me', {}, { sessao, metodo: 'GET' });
+  assert.deepEqual(await f('gettenant', { userId: 'outraPessoa1' }, { sessao }), {});
+  assert.ok(await f('gettenant', { userId: me.objectId }, { sessao }));
+  assert.ok(dono.sessao);
+});

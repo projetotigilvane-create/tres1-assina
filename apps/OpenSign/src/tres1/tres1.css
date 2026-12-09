@@ -129,3 +129,7 @@
 .t1-govbr li > .t1-botao { display: flex; width: fit-content; }
 .t1-botao-claro { display: inline-flex; align-items: center; background: #fff; color: #14346b; border: 2px solid #14346b; text-decoration: none; }
 .t1-botao-claro:hover { background: #eef6ff; }
+/* Selfie de quem assina pelo WhatsApp */
+.t1-selfie { max-width: 30rem; }
+.t1-selfie-foto { width: 100%; max-width: 20rem; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 0.75rem; justify-self: center; }
+.t1-selfie-camera { display: inline-flex; justify-content: center; align-items: center; cursor: pointer; }

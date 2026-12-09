@@ -18,6 +18,7 @@ import { appName, cloudServerUrl, serverAppId, smtpenable, smtpsecure, useLocal 
 import { resolveDeploymentBrand } from './utils/brandContext.js';
 import { comTelas } from './utils/telas.js';
 import { barrarSenhaEmLote, limitarNovaSenha } from './utils/novaSenha.js';
+import { barrarRestritaFora, guardarSessaoRestrita } from './utils/sessaoRestrita.js';
 import { SSOAuth } from './auth/authadapter.js';
 import runDbMigrations from './migrationdb/index.js';
 import { validateSignedLocalUrl } from './cloud/parsefunction/getSignedUrl.js';
@@ -226,6 +227,7 @@ if (!process.env.TESTING) {
     const server = new ParseServer(config);
     await server.start();
     // Antes do Parse: limite de pedidos de nova senha por e-mail e por IP.
+    app.use(mountPath, ...guardarSessaoRestrita);
     app.post(`${mountPath}/requestPasswordReset`, ...limitarNovaSenha);
     app.post(`${mountPath}/batch`, ...barrarSenhaEmLote);
     app.use(mountPath, server.app);
@@ -235,7 +237,7 @@ if (!process.env.TESTING) {
   }
 }
 // Mount your custom express app
-app.use('/', customRoute);
+app.use('/', barrarRestritaFora, customRoute);
 
 // Parse Server plays nicely with the rest of your web routes
 app.get('/', function (req, res) {
