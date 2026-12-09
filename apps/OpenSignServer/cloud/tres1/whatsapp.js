@@ -66,7 +66,8 @@ export async function entrarWhatsapp(request) {
   if (!timingSafeEqual(resumo(codigo), Buffer.from(guardado.hash, 'hex'))) {
     throw erro('Código errado. Confira a outra mensagem do WhatsApp.');
   }
-  await tabela('codigosWhatsapp').updateOne({ _id, hash: guardado.hash }, { $set: { erros: 0 } });
+  // Acertou: desfaz só esta tentativa (os erros de antes continuam contando).
+  await tabela('codigosWhatsapp').updateOne({ _id, hash: guardado.hash, erros: { $gt: 0 } }, { $inc: { erros: -1 } });
 
   const q = new Parse.Query('contracts_Document');
   q.include('Signers');

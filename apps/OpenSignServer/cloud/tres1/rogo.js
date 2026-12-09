@@ -97,7 +97,8 @@ export async function rogoEntrar(request) {
   if (!timingSafeEqual(resumo(codigo), Buffer.from(c.codigo.hash, 'hex'))) {
     throw erro('Código errado. Confira a outra mensagem do WhatsApp.');
   }
-  await tabela('rogo').updateOne({ _id: docId, 'codigo.hash': c.codigo.hash }, { $set: { 'codigo.erros': 0 } });
+  // Acertou: desfaz só esta tentativa (os erros de antes continuam contando).
+  await tabela('rogo').updateOne({ _id: docId, 'codigo.hash': c.codigo.hash, 'codigo.erros': { $gt: 0 } }, { $inc: { 'codigo.erros': -1 } });
   const chave = randomBytes(24).toString('hex');
   const acessos = [...(c.acessos || []).filter(a => a.expira > new Date()).slice(-4), { hash: hex(chave), expira: new Date(Date.now() + ACESSO) }];
   await tabela('rogo').updateOne({ _id: docId }, { $set: { acessos } });
