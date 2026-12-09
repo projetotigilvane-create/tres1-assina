@@ -422,7 +422,14 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
     if (descompactado > 40e6) throw ilegivel();
     return cru;
   };
-  const CABECALHO = /\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+obj\b/;
+  // Procura "N G obj" em tempo linear: acha cada "obj" e olha só um pedaço curto antes dele.
+  const temCabecalho = bytes => {
+    const t = Buffer.from(bytes).toString('latin1');
+    for (let k = t.indexOf('obj'); k >= 0; k = t.indexOf('obj', k + 3)) {
+      if (/\d[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+$/.test(t.slice(Math.max(0, k - 40), k))) return true;
+    }
+    return false;
+  };
 
   let i = 0;
   const pular = () => {
@@ -453,7 +460,7 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
         const tam = direto(obj.dict, 'Length', PDFNumber);
         if (!tam || tam.asNumber() !== obj.contents.length) throw ilegivel();
         // Nada com cara de objeto escondido dentro dos bytes do trecho (um leitor "consertando" o arquivo o veria).
-        if (CABECALHO.test(Buffer.from(obj.contents).toString('latin1'))) throw ilegivel();
+        if (temCabecalho(obj.contents)) throw ilegivel();
       }
       semDisfarce(obj);
       contarObjeto();
