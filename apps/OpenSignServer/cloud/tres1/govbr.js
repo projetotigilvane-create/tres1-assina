@@ -275,23 +275,35 @@ export async function conferirPaginas(original, enviado) {
     }
   };
 
-  // 1. O começo do documento (/Root) continua o mesmo; nada de criptografia nem de nomes disfarçados (#xx).
-  const semFluxos = acrescimo.toString('latin1').replace(/stream\r?\n[\s\S]*?endstream/g, '');
-  if (/\/[^\s/<>[\]()]*#[0-9A-Fa-f]{2}/.test(semFluxos) || /\/Encrypt\b/.test(semFluxos)) throw mudou();
+  // 1. O começo do documento (/Root) continua o mesmo e não há criptografia. Confere o arquivo
+  // acrescentado inteiro, sem pular nada, e também os nomes disfarçados com #xx (ex.: /R#6Fot).
+  const bruto = acrescimo.toString('latin1');
+  const decodificar = t => t.replace(/#([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const IMPORTANTES = /^\/(Root|Encrypt|Prev|XRefStm|Type|ObjStm|XRef|Catalog|Pages|Page|Kids|Parent|Contents|Resources|Annots|AcroForm|Filter|DecodeParms|Length|N|First|Extends)$/;
+  for (const [n] of bruto.matchAll(/\/[^\s/<>[\]()%{}]*#[0-9A-Fa-f]{2}[^\s/<>[\]()%{}]*/g)) {
+    if (IMPORTANTES.test(decodificar(n))) throw mudou();
+  }
+  if (/\/Encrypt\b/.test(bruto)) throw mudou();
   const raiz = antes.context.trailerInfo.Root.objectNumber;
-  const raizes = [...semFluxos.matchAll(/\/Root\s*(\d+)\s+(\d+)\s+R/g)];
-  if (raizes.length !== (semFluxos.match(/\/Root\b/g) || []).length) throw mudou();
+  const raizes = [...bruto.matchAll(/\/Root\s*(\d+)\s+(\d+)\s+R/g)];
+  if (raizes.length !== (bruto.match(/\/Root\b/g) || []).length) throw mudou();
   if (raizes.some(m => Number(m[1]) !== raiz || m[2] !== '0')) throw mudou();
 
-  // 2. Objetos escritos no acréscimo (o último de cada número é o que vale).
+  // 2. Objetos escritos no acréscimo. Um mesmo número pode aparecer mais de uma vez (o leitor de PDF
+  // escolhe pelo índice do arquivo): todas as versões são conferidas, não só a última.
   const novos = new Map();
-  for (const { num, texto } of objetosAcrescentados(acrescimo)) novos.set(num, ler(texto));
+  for (const { num, gen, texto } of objetosAcrescentados(acrescimo)) {
+    if (gen !== 0) throw mudou();
+    novos.set(num, [...(novos.get(num) || []), ler(texto)]);
+  }
   const velho = num => antes.context.lookup(PDFRef.of(num, 0));
-  const atual = v => (v instanceof PDFRef ? (novos.has(v.objectNumber) ? novos.get(v.objectNumber) : velho(v.objectNumber)) : v);
+  const versoes = v =>
+    v instanceof PDFRef ? (novos.has(v.objectNumber) ? novos.get(v.objectNumber) : [velho(v.objectNumber)]) : [v];
   const ehAssinatura = d => {
     if (!(d instanceof PDFDict)) return false;
-    const pai = atual(d.get(N('Parent')));
-    return nome(d, 'FT') === '/Sig' || (!d.get(N('FT')) && nome(pai, 'FT') === '/Sig');
+    if (nome(d, 'FT') === '/Sig') return true;
+    const pai = d.get(N('Parent'));
+    return !d.get(N('FT')) && pai !== undefined && versoes(pai).every(x => nome(x, 'FT') === '/Sig');
   };
   // Lista de anotações ou de campos: guarda tudo o que havia e só ganha campos de assinatura novos.
   const conferirLista = (a, b) => {
@@ -302,8 +314,11 @@ export async function conferirPaginas(original, enviado) {
     if (antigos.some(x => !agora.map(String).includes(x))) throw mudou();
     for (const item of agora) {
       if (antigos.includes(String(item))) continue;
-      if (!(item instanceof PDFRef) || velho(item.objectNumber) || !ehAssinatura(atual(item))) throw mudou();
+      if (!(item instanceof PDFRef) || velho(item.objectNumber) || !versoes(item).every(ehAssinatura)) throw mudou();
     }
+  };
+  const conferirListas = (a, b) => {
+    for (const nova of b === undefined ? [undefined] : versoes(b)) conferirLista(a, nova);
   };
 
   const ANOTACOES = /^\/(Text|Link|FreeText|Line|Square|Circle|Polygon|PolyLine|Highlight|Underline|Squiggly|StrikeOut|Stamp|Caret|Ink|Popup|FileAttachment|Sound|Movie|Screen|PrinterMark|TrapNet|Watermark|3D|Redact|RichMedia|Projection)$/;
@@ -319,7 +334,7 @@ export async function conferirPaginas(original, enviado) {
   if (camposRef instanceof PDFRef) listas.set(camposRef.objectNumber, velho(camposRef.objectNumber));
   const info = antes.context.trailerInfo.Info;
 
-  for (const [num, novo] of novos) {
+  for (const [num, lista] of novos) for (const novo of lista) {
     const tipo = nome(novo, 'Type');
     if ((tipo === '/Annot' && nome(novo, 'Subtype') !== '/Widget') || ANOTACOES.test(nome(novo, 'Subtype'))) throw mudou();
     const antigo = velho(num);
@@ -332,7 +347,8 @@ export async function conferirPaginas(original, enviado) {
     if (pagina) {
       // A página só pode ganhar campos de assinatura na lista de anotações.
       mesmasChaves(pagina, novo, ['/Annots']);
-      conferirLista(atual(pagina.get(N('Annots'))), atual(novo.get(N('Annots'))));
+      const r = pagina.get(N('Annots'));
+      conferirListas(r instanceof PDFRef ? velho(r.objectNumber) : r, novo.get(N('Annots')));
     } else if (num === raiz) {
       mesmasChaves(antigo, novo, ['/AcroForm', '/Perms', '/DSS', '/Extensions', '/Metadata']);
     } else if (listas.has(num)) {
@@ -346,11 +362,15 @@ export async function conferirPaginas(original, enviado) {
   }
 
   // 3. O formulário que o documento usa agora: só ganha a lista de campos e os ajustes da assinatura.
-  const catalogo = novos.get(raiz) ?? antes.catalog;
-  const formAgora = atual(catalogo.get(N('AcroForm')));
-  if (formAgora !== undefined) {
-    mesmasChaves(formAntes, formAgora, ['/Fields', '/SigFlags', '/DR', '/DA']);
-    conferirLista(atual(formAntes instanceof PDFDict ? formAntes.get(N('Fields')) : undefined), atual(formAgora.get(N('Fields'))));
+  const fieldsAntes = formAntes instanceof PDFDict ? formAntes.get(N('Fields')) : undefined;
+  const camposAntes = fieldsAntes instanceof PDFRef ? velho(fieldsAntes.objectNumber) : fieldsAntes;
+  for (const catalogo of novos.get(raiz) || [antes.catalog]) {
+    const ref = catalogo.get(N('AcroForm'));
+    if (ref === undefined) continue;
+    for (const formAgora of versoes(ref)) {
+      mesmasChaves(formAntes, formAgora, ['/Fields', '/SigFlags', '/DR', '/DA']);
+      conferirListas(camposAntes, formAgora.get(N('Fields')));
+    }
   }
 }
 
@@ -358,18 +378,24 @@ export async function conferirPaginas(original, enviado) {
 function objetosAcrescentados(bytes) {
   const texto = bytes.toString('latin1');
   const lista = [];
-  const re = /(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj/g;
+  const re = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
   let m;
   while ((m = re.exec(texto)) && lista.length < 5000) {
     const num = Number(m[1]);
-    const corpo = m[2];
-    lista.push({ num, texto: corpo.split(/\bstream\r?\n/)[0] });
-    if (/\/Type\s*\/ObjStm\b/.test(corpo)) {
+    const corpo = m[3];
+    const dict = corpo.split(/\bstream\r?\n/)[0];
+    lista.push({ num, gen: Number(m[2]), texto: dict });
+    if (/\/Type\s*\/ObjStm\b/.test(dict)) {
+      // Só o formato comum (FlateDecode, sem ajustes): outro formato poderia esconder objetos.
+      const filtro = /\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(dict)?.[1]?.replace(/[\s[\]]/g, '');
+      if ((filtro && filtro !== '/FlateDecode') || /\/DecodeParms|\/Extends/.test(dict)) {
+        throw erro('Não conseguimos ler este PDF. Envie o arquivo exatamente como o gov.br devolveu.');
+      }
       const inicio = m.index + m[0].indexOf('stream') + 'stream'.length;
       const dados = bytes.subarray(inicio + (texto[inicio] === '\r' ? 2 : 1), m.index + m[0].lastIndexOf('endstream'));
       let cru;
       try {
-        cru = /FlateDecode/.test(corpo) ? inflateSync(dados, { maxOutputLength: 20e6 }) : dados;
+        cru = filtro ? inflateSync(dados, { maxOutputLength: 20e6 }) : dados;
       } catch {
         throw erro('Não conseguimos ler este PDF. Envie o arquivo exatamente como o gov.br devolveu.');
       }
@@ -379,7 +405,7 @@ function objetosAcrescentados(bytes) {
       for (let i = 0; i < Math.min(n, 5000); i++) {
         const de = primeiro + cab[i * 2 + 1];
         const ate = i + 1 < n ? primeiro + cab[i * 2 + 3] : cru.length;
-        lista.push({ num: cab[i * 2], texto: cru.subarray(de, ate).toString('latin1') });
+        lista.push({ num: cab[i * 2], gen: 0, texto: cru.subarray(de, ate).toString('latin1') });
       }
     }
   }

@@ -1131,6 +1131,20 @@ endobj
 `;
   const trocado = Buffer.concat([baixado, Buffer.from(outra, 'latin1')]);
   await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(trocado)), /alterado além da assinatura/);
+  // Mesma página escrita duas vezes: a primeira (que um leitor pode usar) gira a página.
+  const repetida = `
+${pagina.ref.objectNumber} 0 obj
+${antiga.replace('/Type /Page', '/Type /Page /Rotate 90')}
+endobj
+${pagina.ref.objectNumber} 0 obj
+${antiga}
+endobj
+%%EOF
+`;
+  await assert.rejects(
+    devolverGov(p, docId, sessao, assinarNoGov(Buffer.concat([baixado, Buffer.from(repetida, 'latin1')]))),
+    /alterado além da assinatura/
+  );
   // Final do PDF apontando para um catálogo novo, com ou sem nome disfarçado (#6F = o).
   for (const chave of ['/Root', '/R#6Fot']) {
     const raizNova = `
