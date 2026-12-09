@@ -3,7 +3,6 @@ import Package from "../../package.json";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { getRuntimeConfig } from "../constant/runtimeConfig";
-import Codigo from "../tres1/Codigo";
 const Footer = () => {
   const { brandKey, productName: appName } = getRuntimeConfig();
   const isOpenSign = brandKey === "opensign";
@@ -88,7 +87,6 @@ const Footer = () => {
               <span>{versionLabel}</span>
             )}
           </p>
-          <Codigo />
         </aside>
       </footer>
       <button

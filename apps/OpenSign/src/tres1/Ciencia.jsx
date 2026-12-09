@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { chamar } from "./comum";
-import Codigo from "./Codigo";
 import "./tres1.css";
 
 // Antes de assinar: código confirmado e termos aceitos. O servidor confere os dois de novo.
@@ -102,7 +101,6 @@ export default function Ciencia({ docId, aoAceitar }) {
             )}
           </div>
         )}
-        <Codigo />
       </form>
     </div>
   );

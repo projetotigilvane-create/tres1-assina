@@ -1,4 +1,3 @@
-import Codigo from "../tres1/Codigo";
 import { useEffect, useState } from "react";
 import Parse from "parse";
 import { useDispatch } from "react-redux";
@@ -621,9 +620,6 @@ function Login() {
                         >
                           Criar conta grátis
                         </NavLink>
-                      </p>
-                      <p className="mt-3 text-center">
-                        <Codigo />
                       </p>
                     </form>
                   </div>
