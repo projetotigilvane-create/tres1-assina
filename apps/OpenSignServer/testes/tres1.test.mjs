@@ -1055,6 +1055,23 @@ test('nova senha: limite por e-mail e por IP, igual para quem tem conta ou não'
   for (let i = 0; i < 10; i++) assert.equal((await pedirNovaSenha(`x${randomUUID().slice(0, 8)}@teste.local`, ip)).status, 200);
   assert.equal((await pedirNovaSenha(`y${randomUUID().slice(0, 8)}@teste.local`, ip)).status, 429);
   assert.equal((await pedirNovaSenha(`z${randomUUID().slice(0, 8)}@teste.local`)).status, 200, 'outro IP segue normal');
+  // Em lote o pedido escaparia do limite: é recusado.
+  const lote = await fetch(`${API}/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Parse-Application-Id': 'opensign' },
+    body: JSON.stringify({ requests: [{ method: 'POST', path: '/app/requestPasswordReset', body: { email: a.email } }] }),
+  });
+  assert.equal(lote.status, 400);
+  assert.match((await lote.json()).error, /Esqueci a senha/);
+});
+
+test('gov.br: o nome do certificado precisa ter o primeiro nome e o último sobrenome cadastrados', async () => {
+  const { mesmaPessoa } = await import('../cloud/tres1/govbr.js');
+  assert.ok(mesmaPessoa('MARIA DA SILVA SANTOS:12345678909', 'Maria Santos'));
+  assert.ok(mesmaPessoa('MARIA DA SILVA SANTOS:12345678909', 'Maria'));
+  assert.ok(mesmaPessoa('JOSÉ ÁVILA:12345678909', 'jose avila'));
+  assert.ok(!mesmaPessoa('MARIA OUTRA PESSOA:12345678909', 'Maria Santos'));
+  assert.ok(!mesmaPessoa('JOAO SANTOS:12345678909', 'Maria Santos'));
 });
 
 test('gov.br: recusa conta gov.br de outra pessoa, página mudada antes de assinar e data antiga', async () => {
@@ -1090,5 +1107,29 @@ endobj
 `;
   const mexido = Buffer.concat([baixado, Buffer.from(extra, 'latin1')]);
   await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(mexido)), /não é o documento baixado|alterado além da assinatura/);
+  // Catálogo apontando para páginas novas (todas objetos novos).
+  const catalogo = doc.context.trailerInfo.Root;
+  const novoCatalogo = String(doc.catalog).replace(/\/Pages\s+\d+ 0 R/, `/Pages ${n + 1} 0 R`);
+  assert.notEqual(novoCatalogo, String(doc.catalog));
+  const outra = `
+${n} 0 obj
+<< /Length ${texto.length} >>
+stream
+${texto}
+endstream
+endobj
+${n + 1} 0 obj
+<< /Type /Pages /Kids [${n + 2} 0 R] /Count 1 >>
+endobj
+${n + 2} 0 obj
+<< /Type /Page /Parent ${n + 1} 0 R /MediaBox [0 0 595 842] /Contents ${n} 0 R >>
+endobj
+${catalogo.objectNumber} 0 obj
+${novoCatalogo}
+endobj
+%%EOF
+`;
+  const trocado = Buffer.concat([baixado, Buffer.from(outra, 'latin1')]);
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(trocado)), /alterado além da assinatura/);
   assert.ok(!(await f('getDocument', { docId }, { sessao })).IsCompleted);
 });

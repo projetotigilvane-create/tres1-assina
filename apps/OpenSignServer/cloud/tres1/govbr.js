@@ -267,6 +267,14 @@ export async function conferirPaginas(original, enviado) {
   const nome = (d, k) => (d instanceof PDFDict ? String(d.get(PDFName.of(k)) || '') : '');
   const ANOTACOES = /^\/(Text|Link|FreeText|Line|Square|Circle|Polygon|PolyLine|Highlight|Underline|Squiggly|StrikeOut|Stamp|Caret|Ink|Popup|FileAttachment|Sound|Movie|Screen|PrinterMark|TrapNet|Watermark|3D|Redact|RichMedia|Projection)$/;
   const paginas = new Map(antes.getPages().map(p => [p.ref.objectNumber, p.node]));
+  const permitidos = new Set();
+  const guardar = v => v instanceof PDFRef && permitidos.add(v.objectNumber);
+  for (const p of paginas.values()) guardar(p.get(PDFName.of('Annots')));
+  const formulario = antes.catalog.get(PDFName.of('AcroForm'));
+  guardar(formulario);
+  const form = formulario instanceof PDFRef ? antes.context.lookup(formulario) : formulario;
+  if (form instanceof PDFDict) guardar(form.get(PDFName.of('Fields')));
+  guardar(antes.context.trailerInfo.Info);
   for (const { num, texto } of objetosAcrescentados(enviado.subarray(original.length))) {
     const novo = ler(texto);
     // Anotação nova só pode ser o campo da assinatura (Widget).
@@ -288,14 +296,24 @@ export async function conferirPaginas(original, enviado) {
       }
       continue;
     }
-    // Fora das páginas, só pode reescrever o catálogo, o formulário, listas ou dicionários sem tipo visual.
-    if (antigo instanceof PDFArray) continue;
+    // Fora das páginas, só o que uma assinatura precisa: catálogo (só o formulário), formulário,
+    // lista de campos, lista de anotações de uma página, dados do documento e campos que já existiam.
+    if (permitidos.has(num)) continue;
     if (!(antigo instanceof PDFDict)) throw mudou();
-    const tipo = nome(antigo, 'Type');
-    if (tipo === '/Catalog' || antigo.get(PDFName.of('Fields'))) continue;
-    // Um campo de assinatura que já existia pode ser preenchido.
-    if (nome(antigo, 'Subtype') === '/Widget' && nome(novo, 'Subtype') === '/Widget') continue;
-    if (tipo || /^\/(Page|Pages|XObject|Font|ExtGState|Pattern|Shading)$/.test(nome(novo, 'Type'))) throw mudou();
+    if (nome(antigo, 'Type') === '/Catalog') {
+      if (!(novo instanceof PDFDict)) throw mudou();
+      const livres = new Set(['/AcroForm', '/Perms', '/DSS', '/Extensions', '/Metadata']);
+      const chaves = new Set([...antigo.keys(), ...novo.keys()].map(String));
+      for (const k of chaves) {
+        if (livres.has(k)) continue;
+        if (String(antigo.get(PDFName.of(k.slice(1))) ?? '') !== String(novo.get(PDFName.of(k.slice(1))) ?? '')) throw mudou();
+      }
+      continue;
+    }
+    // Um campo que já existia pode ser preenchido.
+    const ehCampo = d => d instanceof PDFDict && (nome(d, 'Subtype') === '/Widget' || d.get(PDFName.of('FT')));
+    if (ehCampo(antigo) && ehCampo(novo)) continue;
+    throw mudou();
   }
 }
 
@@ -341,9 +359,12 @@ const normalizar = t =>
     .split(/\s+/)
     .filter(Boolean);
 export const mesmaPessoa = (doCertificado, cadastrado) => {
-  const [a] = normalizar(doCertificado);
-  const [b] = normalizar(cadastrado);
-  return Boolean(a && b && a === b);
+  const doc = normalizar(doCertificado);
+  const cad = normalizar(cadastrado);
+  if (!doc.length || !cad.length || doc[0] !== cad[0]) return false;
+  // Com sobrenome cadastrado, o último sobrenome também precisa estar no certificado.
+  const ultimo = cad.filter(p => p.length > 2).slice(1).pop();
+  return !ultimo || doc.includes(ultimo);
 };
 
 // Valor especial dos campos de assinatura: só o servidor cria (o navegador não consegue).

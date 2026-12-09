@@ -26,3 +26,15 @@ async function conferir(req, res, next) {
 }
 
 export const limitarNovaSenha = [lerCorpo, conferir];
+
+// O Parse também aceita pedidos em lote (/batch). Lá o pedido de nova senha escaparia do limite:
+// por isso, num lote, ele é recusado (o app nunca pede nova senha em lote).
+const lerLote = express.json({ type: () => true, limit: '25mb' });
+function semSenhaNoLote(req, res, next) {
+  const pedidos = Array.isArray(req.body?.requests) ? req.body.requests : [];
+  if (pedidos.some(p => /requestpasswordreset|verificationemailrequest/i.test(String(p?.path || '')))) {
+    return res.status(400).json({ code: 107, error: 'Peça a nova senha pela tela "Esqueci a senha".' });
+  }
+  next();
+}
+export const barrarSenhaEmLote = [(req, res, next) => lerLote(req, res, () => next()), semSenhaNoLote];

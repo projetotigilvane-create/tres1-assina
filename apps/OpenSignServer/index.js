@@ -17,7 +17,7 @@ import { createTransport } from 'nodemailer';
 import { appName, cloudServerUrl, serverAppId, smtpenable, smtpsecure, useLocal } from './Utils.js';
 import { resolveDeploymentBrand } from './utils/brandContext.js';
 import { comTelas } from './utils/telas.js';
-import { limitarNovaSenha } from './utils/novaSenha.js';
+import { barrarSenhaEmLote, limitarNovaSenha } from './utils/novaSenha.js';
 import { SSOAuth } from './auth/authadapter.js';
 import runDbMigrations from './migrationdb/index.js';
 import { validateSignedLocalUrl } from './cloud/parsefunction/getSignedUrl.js';
@@ -227,6 +227,7 @@ if (!process.env.TESTING) {
     await server.start();
     // Antes do Parse: limite de pedidos de nova senha por e-mail e por IP.
     app.post(`${mountPath}/requestPasswordReset`, ...limitarNovaSenha);
+    app.post(`${mountPath}/batch`, ...barrarSenhaEmLote);
     app.use(mountPath, server.app);
   } catch (err) {
     console.log(err);
