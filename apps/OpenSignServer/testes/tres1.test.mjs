@@ -1164,7 +1164,7 @@ trailer
 %%EOF
 `;
     const outraRaiz = Buffer.concat([baixado, Buffer.from(raizNova, 'latin1')]);
-    await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(outraRaiz)), /alterado além da assinatura/);
+    await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(outraRaiz)), /alterado além da assinatura|Não conseguimos ler este PDF/);
   }
   assert.ok(!(await f('getDocument', { docId }, { sessao })).IsCompleted);
 });

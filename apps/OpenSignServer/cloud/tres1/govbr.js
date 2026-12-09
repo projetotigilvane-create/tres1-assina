@@ -283,7 +283,8 @@ export async function conferirPaginas(original, enviado) {
   const novos = new Map();
   for (const { num, gen, obj } of objetos) {
     if (gen !== 0) throw mudou();
-    novos.set(num, [...(novos.get(num) || []), obj]);
+    if (!novos.has(num)) novos.set(num, []);
+    novos.get(num).push(obj);
   }
   const velho = num => antes.context.lookup(PDFRef.of(num, 0));
   const versoes = v =>
@@ -403,15 +404,25 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
       throw ilegivel();
     }
   };
+  // Limites totais, contra arquivos feitos para travar o servidor.
+  let descompactado = 0;
+  const contarObjeto = () => {
+    if (objetos.length >= 20000) throw ilegivel();
+  };
   const flate = (s, dict) => {
     const filtro = direto(dict, 'Filter', PDFName);
     if (!filtro || filtro.asString() !== '/FlateDecode') throw ilegivel();
+    let cru;
     try {
-      return inflateSync(s.contents, { maxOutputLength: 20e6 });
+      cru = inflateSync(s.contents, { maxOutputLength: 20e6 });
     } catch {
       throw ilegivel();
     }
+    descompactado += cru.length;
+    if (descompactado > 40e6) throw ilegivel();
+    return cru;
   };
+  const CABECALHO = /\d+[\0\t\n\f\r ]+\d+[\0\t\n\f\r ]+obj\b/;
 
   let i = 0;
   const pular = () => {
@@ -441,8 +452,11 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
         // O tamanho precisa ser direto e exato (senão a biblioteca "adivinha" onde o trecho acaba).
         const tam = direto(obj.dict, 'Length', PDFNumber);
         if (!tam || tam.asNumber() !== obj.contents.length) throw ilegivel();
+        // Nada com cara de objeto escondido dentro dos bytes do trecho (um leitor "consertando" o arquivo o veria).
+        if (CABECALHO.test(Buffer.from(obj.contents).toString('latin1'))) throw ilegivel();
       }
       semDisfarce(obj);
+      contarObjeto();
       objetos.push({ num: Number(m[1]), gen: Number(m[2]), obj, onde });
       inicios.set(onde, `${m[1]} ${m[2]}`);
       continue;
@@ -463,11 +477,14 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
           if (!e) throw ilegivel();
           i = linha.lastIndex;
           entradas.push({ num: Number(s[1]) + k, tipo: e[3] === 'n' ? 1 : 0, a: Number(e[1]), b: Number(e[2]) });
+          if (entradas.length > 20000) throw ilegivel();
         }
       }
-      continue;
-    }
-    if (txt.startsWith('trailer', i)) {
+      // Logo depois da tabela vem o trailer dela.
+      ESPACO.lastIndex = i;
+      ESPACO.exec(txt);
+      i = ESPACO.lastIndex;
+      if (!txt.startsWith('trailer', i)) throw ilegivel();
       const [t, fim] = lerObjeto(acrescimo, i + 7);
       if (!(t instanceof PDFDict)) throw ilegivel();
       semDisfarce(t);
@@ -501,14 +518,17 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
       const nums = cab ? cab.split(/[\0\t\n\f\r ]+/) : [];
       if (nums.length !== n * 2 || nums.some(x => !/^\d+$/.test(x))) throw ilegivel();
       let anterior = -1;
+      const vistos = new Set();
       for (let k = 0; k < n; k++) {
         const numero = Number(nums[k * 2]);
         const pos = Number(nums[k * 2 + 1]);
-        if (pos <= anterior || primeiro + pos >= cru.length) throw ilegivel();
+        if (pos <= anterior || primeiro + pos >= cru.length || vistos.has(numero)) throw ilegivel();
+        vistos.add(numero);
         anterior = pos;
         const [dentro] = lerObjeto(cru, primeiro + pos);
         if (dentro instanceof PDFRawStream) throw ilegivel();
         semDisfarce(dentro);
+        contarObjeto();
         objetos.push({ num: numero, gen: 0, obj: dentro, onde: null });
         comprimidos.set(`${num}:${k}`, numero);
       }
@@ -519,8 +539,10 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
       const tamanho = direto(obj.dict, 'Size', PDFNumber)?.asNumber();
       const faixa = direto(obj.dict, 'Index', PDFArray)?.asArray().map(x => (x instanceof PDFNumber ? x.asNumber() : NaN)) ?? [0, tamanho];
       if (!W || W.length !== 3 || W.some(x => !Number.isInteger(x) || x < 0 || x > 8) || faixa.some(x => !Number.isInteger(x))) throw ilegivel();
-      let dados = flate(obj, obj.dict);
       const largura = W[0] + W[1] + W[2];
+      if (largura < 1 || !Number.isInteger(tamanho) || tamanho < 1 || tamanho > 1e6) throw ilegivel();
+      if (faixa.length % 2 || faixa.some(x => x < 0)) throw ilegivel();
+      let dados = flate(obj, obj.dict);
       const parms = obj.dict.get(N('DecodeParms'));
       if (parms !== undefined) {
         if (!(parms instanceof PDFDict)) throw ilegivel();
@@ -532,6 +554,8 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
         } else if (pred !== 1) throw ilegivel();
       }
       if (dados.length % largura) throw ilegivel();
+      const total = faixa.reduce((t, x, k) => (k % 2 ? t + x : t), 0);
+      if (total > dados.length / largura || entradas.length + total > 20000) throw ilegivel();
       const campo = (pos, w, padrao) => {
         if (!w) return padrao;
         let v = 0;
@@ -563,6 +587,11 @@ function lerAcrescimo(original, acrescimo, context, pdf) {
     if (prev !== undefined && !(prev instanceof PDFNumber && (prev.asNumber() === ultimoAntes || indices.has(prev.asNumber())))) {
       throw ilegivel();
     }
+  }
+  const maior = entradas.reduce((m, e) => Math.max(m, e.num), -1);
+  for (const t of trailers) {
+    const tamanho = t.get(N('Size'));
+    if (!(tamanho instanceof PDFNumber) || tamanho.asNumber() <= maior) throw ilegivel();
   }
   for (const e of entradas) {
     if (e.tipo === 0) {
