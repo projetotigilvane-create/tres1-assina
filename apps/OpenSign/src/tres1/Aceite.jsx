@@ -35,7 +35,7 @@ function falar(texto, aoTerminar) {
 }
 
 const PASSOS = {
-  ouvir: "Toque no botão laranja para ouvir o documento. Depois toque em Continuar.",
+  ouvir: "Toque no botão laranja, Ouvir o documento. Ouça até o fim. Quando acabar, a próxima tela abre sozinha.",
   selfie: "Agora tire uma foto do seu rosto. Toque no botão da câmera.",
   docfrente: "Agora tire uma foto da frente do seu documento, o RG ou a carteira de motorista.",
   docverso: "Agora tire uma foto do verso do documento. Se não tiver verso, toque em Pular.",
@@ -49,7 +49,7 @@ function Ouvir({ texto }) {
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
       </svg>
-      Ouvir
+      Ouvir o que fazer
     </button>
   );
 }
@@ -298,6 +298,32 @@ export default function Aceite() {
             <h1>Ouça o documento</h1>
             <Ouvir texto={PASSOS.ouvir} />
             <p>{s.documento}</p>
+            {temVoz ? (
+              <button type="button" className="t1-botao t1-aceite-grande" disabled={!texto || lendo} onClick={ouvir}>
+                {lendo ? "Lendo o documento…" : texto ? "Ouvir o documento" : "Preparando a leitura"}
+              </button>
+            ) : (
+              <p className="t1-aviso">Este celular não lê em voz alta. Peça a alguém de confiança para ler o documento para você.</p>
+            )}
+            {lendo && (
+              <>
+                <p className="t1-aviso">Ouça até o fim. Quando a leitura acabar, a próxima tela abre sozinha.</p>
+                <button type="button" className="t1-link" onClick={() => { window.speechSynthesis.cancel(); setLendo(false); }}>
+                  Parar a leitura
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className={temVoz ? "t1-link" : "t1-botao t1-aceite-grande"}
+              disabled={ocupado || lendo}
+              onClick={() => fazer(async () => {
+                await publico("rogoouviu", { docId, chave, como: "pessoa" });
+                await atualizar();
+              })}
+            >
+              Alguém leu o documento para mim
+            </button>
             <div className="t1-aceite-pdf">
               {pdf && (
                 <Document file={pdf} onLoadSuccess={(d) => setPaginas(d.numPages)} loading="Abrindo o documento">
@@ -307,31 +333,6 @@ export default function Aceite() {
                 </Document>
               )}
             </div>
-            {temVoz ? (
-              <button type="button" className="t1-botao t1-aceite-grande" disabled={!texto || lendo} onClick={ouvir}>
-                {lendo ? "Lendo o documento" : texto ? "Ouvir o documento" : "Preparando a leitura"}
-              </button>
-            ) : (
-              <>
-                <p className="t1-aviso">Este celular não lê em voz alta. Peça a alguém de confiança para ler o documento para você.</p>
-                <button
-                  type="button"
-                  className="t1-botao t1-aceite-grande"
-                  disabled={ocupado}
-                  onClick={() => fazer(async () => {
-                    await publico("rogoouviu", { docId, chave, como: "pessoa" });
-                    await atualizar();
-                  })}
-                >
-                  Alguém leu para mim
-                </button>
-              </>
-            )}
-            {lendo && (
-              <button type="button" className="t1-link" onClick={() => { window.speechSynthesis.cancel(); setLendo(false); }}>
-                Parar a leitura
-              </button>
-            )}
           </>
         )}
         {passo === "selfie" && <Foto tipo="selfie" titulo="Foto do seu rosto" ocupado={ocupado} aoEnviar={(d) => enviar("selfie", d)} />}
