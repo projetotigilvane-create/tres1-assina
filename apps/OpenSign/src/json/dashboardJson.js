@@ -45,7 +45,7 @@ const dashboardJson = [
         }
       },
       {
-        colsize: "col-span-12 md:col-span-6 lg:col-span-6",
+        colsize: "col-span-12",
         widget: {
           type: "report",
           reportId: "5Go51Q7T8r",
@@ -56,7 +56,7 @@ const dashboardJson = [
         }
       },
       {
-        colsize: "col-span-12 md:col-span-6 lg:col-span-6",
+        colsize: "col-span-12",
         widget: {
           type: "report",
           reportId: "d9k3UfYHBc",
