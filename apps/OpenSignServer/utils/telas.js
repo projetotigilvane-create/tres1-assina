@@ -1,6 +1,28 @@
 import path from 'node:path';
 import express from 'express';
 
+// O navegador só roda código deste endereço e só conversa com ele.
+const REGRAS = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+const SERVIDOR = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+const SEMPRE = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
 // Na nuvem, um endereço só: /api é o servidor, o resto são as telas prontas.
 export function comTelas(servidor, pasta) {
   const raiz = path.resolve(pasta);
@@ -9,9 +31,9 @@ export function comTelas(servidor, pasta) {
   telas.use((req, res, next) => {
     res.set({
       'X-Robots-Tag': 'noindex, nofollow',
-      'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'SAMEORIGIN',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Content-Security-Policy': REGRAS,
+      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
     });
     next();
   });
@@ -21,11 +43,17 @@ export function comTelas(servidor, pasta) {
     if (path.extname(req.path) || !['GET', 'HEAD'].includes(req.method)) return res.sendStatus(404);
     res.set('Cache-Control', 'no-cache').sendFile(path.join(raiz, 'index.html'));
   });
+  // O servidor só devolve dados e arquivos: nada que venha dele roda código, seja qual for o endereço.
+  const doServidor = (req, res) => {
+    res.setHeader('Content-Security-Policy', SERVIDOR);
+    return servidor(req, res);
+  };
   return (req, res) => {
+    for (const [nome, valor] of Object.entries(SEMPRE)) res.setHeader(nome, valor);
     if (req.url.startsWith('/api/')) {
       req.url = req.url.slice(4);
-      return servidor(req, res);
+      return doServidor(req, res);
     }
-    return /^\/app(\/|$|\?)/.test(req.url) ? servidor(req, res) : telas(req, res);
+    return /^\/app(\/|$|\?)/i.test(req.url) ? doServidor(req, res) : telas(req, res);
   };
 }

@@ -200,17 +200,6 @@ export const openInNewTab = (url, target) => {
   }
 };
 
-export const getUserCountry = async () => {
-  try {
-    const res = await fetch("https://ipapi.co/json/");
-    const data = await res.json();
-    return data?.country_code;
-  } catch (err) {
-    console.log("Error fetching country", err);
-    return "";
-  }
-};
-
 // `getSecureUrl` is used to return local secure url if local files
 export const getSecureUrl = async (url) => {
   const fileUrl = new URL(url)?.pathname?.includes("/files/");

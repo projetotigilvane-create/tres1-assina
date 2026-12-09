@@ -45,3 +45,18 @@
   font-display: swap;
   src: url("./fonts/fasthand-latin.woff2") format("woff2");
 }
+
+
+/* Ícones da versão grátis do Font Awesome, que não tem o traço fino. */
+.fa-light {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  font-style: normal;
+  line-height: 1;
+  display: var(--fa-display, inline-block);
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+}
+.fa-light::before {
+  content: var(--fa);
+}

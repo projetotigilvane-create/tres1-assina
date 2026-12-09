@@ -30,7 +30,7 @@ export default async function gerarFolha(docDetails) {
   const trilha = await trilhaDe(docDetails.objectId);
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  const fonte = await pdf.embedFont(ler('font/times.ttf'), { subset: true });
+  const fonte = await pdf.embedFont(ler('font/Tinos-Regular.ttf'), { subset: true });
   const logo = await pdf.embedPng(ler('images/logo.png'));
   let pag, y;
   const nova = () => {
@@ -161,7 +161,7 @@ export default async function gerarFolha(docDetails) {
 // Junta a folha ao documento e põe a linha com data e hora no pé de cada página.
 export async function juntarFolha(pdfDoc, docDetails) {
   pdfDoc.registerFontkit(fontkit);
-  const fonte = await pdfDoc.embedFont(ler('font/times.ttf'), { subset: true });
+  const fonte = await pdfDoc.embedFont(ler('font/Tinos-Regular.ttf'), { subset: true });
   const linha = `Assinado eletronicamente em ${dataHora(new Date())} (horário de Brasília). Documento ${docDetails.objectId}. Provas no fim do arquivo.`;
   for (const p of pdfDoc.getPages()) {
     const { x, y } = p.getCropBox();

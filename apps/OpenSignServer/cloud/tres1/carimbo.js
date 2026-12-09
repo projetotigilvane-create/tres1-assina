@@ -36,7 +36,7 @@ async function figura(v) {
 }
 
 // Largura de cada letra, guardada: medir a linha inteira a cada letra travaria o servidor.
-const bytesDaFonte = fs.readFileSync(new URL('../../font/times.ttf', import.meta.url));
+const bytesDaFonte = fs.readFileSync(new URL('../../font/Tinos-Regular.ttf', import.meta.url));
 const letras = fontkit.create(bytesDaFonte);
 const larguras = new Map();
 const larguraDe = letra => {

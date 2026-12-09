@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { lazyWithRetry, hideUpgradeProgress } from "./utils";
 import { Routes, Route, BrowserRouter, Navigate } from "react-router";
 import { pdfjs } from "react-pdf";
+import leitorDePdf from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import Form from "./pages/Form";
 import Report from "./pages/Report";
 import Dashboard from "./pages/Dashboard";
@@ -26,7 +27,6 @@ import {
   isLocalQaIdentityEnabled,
   LOCAL_QA_DASHBOARD_ID
 } from "./qa/localQaIdentity";
-const DebugPdf = lazyWithRetry(() => import("./pages/DebugPdf"));
 const ForgetPassword = lazyWithRetry(() => import("./pages/ForgetPassword"));
 const GuestLogin = lazyWithRetry(() => import("./pages/GuestLogin"));
 const ChangePassword = lazyWithRetry(() => import("./pages/ChangePassword"));
@@ -44,9 +44,9 @@ const Registro = lazyWithRetry(() => import("./tres1/Registro"));
 const Administracao = lazyWithRetry(() => import("./tres1/Administracao"));
 const Login = lazyWithRetry(() => import("./pages/Login"));
 const VerifyDocument = lazyWithRetry(() => import("./pages/VerifyDocument"));
-const EmailBuilder = lazyWithRetry(() => import("./pages/EmailBuilder"));
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/legacy/build/pdf.worker.min.mjs`;
+// O leitor de PDF vem do nosso próprio endereço: quem o entrega consegue ler os documentos.
+pdfjs.GlobalWorkerOptions.workerSrc = leitorDePdf;
 const AppLoader = () => {
   return (
     <div className="flex justify-center items-center h-[100vh]">
@@ -107,7 +107,6 @@ function App() {
               element={<Lazy Page={GuestLogin} />}
             />
             <Route path="/cadastro" element={<Lazy Page={Cadastro} />} />
-            <Route path="/debugpdf" element={<Lazy Page={DebugPdf} />} />
               <Route
                 path="/forgetpassword"
                 element={<Lazy Page={ForgetPassword} />}
@@ -174,7 +173,6 @@ function App() {
               />
             </Route>
             <Route path="/success" element={<DocSuccessPage />} />
-            <Route path="/emailbuilder" element={<EmailBuilder />} />
             <Route path="*" element={<PageNotFound />} />
           </Routes>
         </BrowserRouter>

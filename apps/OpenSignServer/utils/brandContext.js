@@ -1,7 +1,7 @@
 const OPEN_SIGN_NAME = 'OpenSign™';
 const OPEN_SIGN_EMAIL_LOGO = 'https://qikinnovation.ams3.digitaloceanspaces.com/logo.png';
 const OPEN_SIGN_ACCENT = '#47a3ad';
-const OPEN_SIGN_PDF_FONT = 'https://cdn.opensignlabs.com/webfonts/times.ttf';
+const OPEN_SIGN_PDF_FONT = '/static/Tinos-Regular.ttf';
 
 const readValue = (value, key) => {
   if (!value) return undefined;

@@ -2,7 +2,7 @@ import { nomeCampo } from "../../tres1/comum";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import ModalUi from "../../primitives/ModalUi";
 import { useTranslation } from "react-i18next";
-import { removeBackground } from "@imgly/background-removal";
+import { removeBackground } from "../../tres1/tirarFundo";
 import {
   changeDateToMomentFormat,
   checkRegularExpress,

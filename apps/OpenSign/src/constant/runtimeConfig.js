@@ -63,8 +63,8 @@ export const OPEN_SIGN_RUNTIME_CONFIG = Object.freeze({
     logoUrl: "",
     darkLogoUrl: "",
     faviconUrl: "",
-    fontCssUrl: "https://cdn.opensignlabs.com/fonts.css",
-    pdfFontUrl: "https://cdn.opensignlabs.com/webfonts/times.ttf"
+    fontCssUrl: "",
+    pdfFontUrl: "/static/Tinos-Regular.ttf"
   },
   theme: {
     light: {},

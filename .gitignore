@@ -32,3 +32,4 @@ apps/OpenSignServer/exports/*
 !apps/OpenSignServer/exports/.gitkeep
 .env.nuvem
 /copia/node_modules
+apps/OpenSignServer/.ensaio-nuvem.mjs
