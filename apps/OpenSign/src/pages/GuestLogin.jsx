@@ -17,6 +17,7 @@ import Parse from "parse";
 import { useTranslation } from "react-i18next";
 import SelectLanguage from "../components/pdf/SelectLanguage";
 import LoaderWithMsg from "../primitives/LoaderWithMsg";
+import { codigoRecente, marcarCodigo } from "../tres1/lembrarCodigo";
 
 function GuestLogin() {
   const { t, i18n } = useTranslation();
@@ -76,14 +77,23 @@ function GuestLogin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Voltou do e-mail e a página recarregou: mostra direto o campo do código já enviado.
+  useEffect(() => {
+    if (documentId && otpEmail && codigoRecente(`${documentId}:${otpEmail}`)) {
+      setEnterOtp(true);
+    }
+  }, [documentId, otpEmail]);
+
 
   //function generate serverUrl and parseAppId from url and save it in local storage
   const handleServerUrl = async () => {
       setAppLogo(logo);
     const favicon = localStorage.getItem("favicon");
+    const codigoEnviado = localStorage.getItem("t1-codigo-enviado");
 
     localStorage.clear(); // Clears everything
     localStorage.setItem("favicon", favicon);
+    if (codigoEnviado) localStorage.setItem("t1-codigo-enviado", codigoEnviado);
     localStorage.setItem(
       "appname",
         "Tres1 Assina"
@@ -144,6 +154,7 @@ function GuestLogin() {
       };
       const Otp = await Parse.Cloud.run("SendOTPMailV1", params);
       if (Otp) {
+        marcarCodigo(`${documentId}:${otpEmail}`);
         setLoading(false);
         setOTP("");
         setEnterOtp(true);
@@ -286,6 +297,7 @@ function GuestLogin() {
               {EnterOTP ? (
                 <label>
                   Digite o código enviado para {email}
+                  <small>Pode abrir o e-mail e voltar: o código vale por 10 minutos.</small>
                   <input
                     className="t1-codigo"
                     inputMode="numeric"

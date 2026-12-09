@@ -7,6 +7,7 @@
 .t1-cadastro h1, .t1-pagina h1 { font: 700 1.9rem/1.15 var(--os-font-display); margin: 0 0 0.35rem; }
 .t1-cadastro form, .t1-form { display: grid; gap: 0.9rem; }
 .t1-cadastro label, .t1-pagina label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.95rem; }
+.t1-cadastro label small, .t1-pagina label small { font-weight: 400; font-size: 0.85rem; opacity: 0.8; }
 .t1-cadastro input, .t1-pagina input, .t1-pagina select, .t1-pagina textarea { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.8rem; border: 1px solid #8ba6cc; border-radius: 0.5rem; background: var(--t1-campo, #fff); color: inherit; font-weight: 400; font-size: 1rem; }
 .t1-cadastro input[type="radio"] { width: 1.2rem; min-height: 1.2rem; }
 .t1-canal { display: flex; gap: 1.5rem; border: 0; padding: 0; }

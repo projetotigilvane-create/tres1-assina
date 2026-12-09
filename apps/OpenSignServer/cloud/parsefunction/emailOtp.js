@@ -127,6 +127,14 @@ export async function sendEmailOtp(email, deliver) {
   let challenge = await getChallenge(collection, key, email);
   getUnlockedAttempts(challenge, Date.now());
 
+  // Tres1: quem sai da página para ler o e-mail e pede de novo recebe o MESMO código
+  // enquanto ele ainda vale (com folga de 2 min); assim o código já lido continua certo.
+  const restante = challenge?.expiresAt instanceof Date ? challenge.expiresAt.getTime() - Date.now() : 0;
+  if (Number.isInteger(challenge?.code) && challenge.email === email && restante > 2 * 60 * 1000) {
+    await deliver(challenge.code);
+    return;
+  }
+
   let code;
   do {
     code = randomInt(100000, 1000000);

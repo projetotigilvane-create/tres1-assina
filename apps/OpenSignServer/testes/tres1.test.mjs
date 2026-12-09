@@ -760,6 +760,35 @@ test('código: cinco erros fazem esperar, e insistir na espera não gasta o dia 
   for (let i = 0; i < 210; i++) await assert.rejects(tentar(certo), /maximum number/);
 });
 
+test('sem login ninguém lê usuários nem contatos; o dono ainda lê os próprios contatos', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  for (const c of ['_User', 'contracts_Contactbook']) {
+    await assert.rejects(chamar(`classes/${c}?limit=5`, {}, { metodo: 'GET' }), /unauthorized|Permission denied|denied/i);
+    await assert.rejects(chamar(`classes/${c}/qualquer`, {}, { metodo: 'GET' }), /unauthorized|Permission denied|denied/i);
+  }
+  const { results } = await chamar(`classes/contracts_Contactbook?limit=50`, {}, { metodo: 'GET', sessao: dono.sessao });
+  assert.ok(results.length >= 1);
+  const sessao = await abrir(p, docId);
+  const dela = await chamar(`classes/contracts_Contactbook?where=${encodeURIComponent(JSON.stringify({ objectId: p.id }))}`, {}, { metodo: 'GET', sessao });
+  assert.equal(dela.results.length, 1);
+});
+
+test('código: pedir de novo reenvia o mesmo código, e o primeiro continua valendo', async () => {
+  const { pessoas: [p], docId } = await enviado();
+  await f('SendOTPMailV1', { email: p.email, docId });
+  const primeiro = await codigoDoEmail(p.email);
+  await f('SendOTPMailV1', { email: p.email, docId });
+  let codigos = [];
+  for (let i = 0; i < 25 && codigos.length < 2; i++) {
+    await new Promise(s => setTimeout(s, 200));
+    const r = await (await fetch(`${CAIXA}/search?query=${encodeURIComponent(`to:"${p.email}"`)}`)).json();
+    codigos = r.messages.map(x => /^(\d{6}) é o seu código/.exec(x.Subject)?.[1]).filter(Boolean);
+  }
+  assert.ok(codigos.length >= 2 && codigos.every(c => c === primeiro));
+  const res = await f('AuthLoginAsMail', { email: p.email, otp: primeiro, docId });
+  assert.ok(res.sessionToken);
+});
+
 test('conta bloqueada não entra pelo código do e-mail', async () => {
   const a = await cadastrar();
   const antigo = await codigoDoEmail(a.email);

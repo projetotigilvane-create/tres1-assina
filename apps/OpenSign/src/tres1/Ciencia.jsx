@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { chamar } from "./comum";
+import { codigoRecente, marcarCodigo } from "./lembrarCodigo";
 import "./tres1.css";
 
 // Antes de assinar: código confirmado e termos aceitos. O servidor confere os dois de novo.
 export default function Ciencia({ docId, aoAceitar }) {
   const [s, setS] = useState();
   const [li, setLi] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  // Se o código foi pedido há pouco (a página recarregou), já mostra o campo dele.
+  const [enviado, setEnviado] = useState(() => codigoRecente(`termos:${docId}`));
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -31,6 +33,7 @@ export default function Ciencia({ docId, aoAceitar }) {
   const pedirCodigo = () =>
     fazer(async () => {
       await chamar("codigotermos", { docId });
+      marcarCodigo(`termos:${docId}`);
       setEnviado(true);
     });
   const aceitar = (e) => {
@@ -70,6 +73,7 @@ export default function Ciencia({ docId, aoAceitar }) {
             {s.precisaCodigo && enviado && (
               <label>
                 Código enviado para {s.email}
+                <small>Pode abrir o e-mail e voltar: o código vale por 10 minutos.</small>
                 <input
                   className="t1-codigo"
                   inputMode="numeric"
