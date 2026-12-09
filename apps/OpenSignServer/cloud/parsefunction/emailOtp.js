@@ -121,7 +121,10 @@ export async function resetEmailOtpFailures(email) {
   }
 }
 
-export async function sendEmailOtp(email, deliver) {
+// `destino` (e-mail ou celular) fica guardado: o mesmo código só é reenviado para o mesmo lugar.
+export async function sendEmailOtp(email, opcoes, deliver) {
+  if (typeof opcoes === 'function') [opcoes, deliver] = [{}, opcoes];
+  const destino = opcoes?.destino || `email:${email.toLowerCase()}`;
   const collection = getCollection();
   const key = email.toLowerCase();
   let challenge = await getChallenge(collection, key, email);
@@ -130,7 +133,7 @@ export async function sendEmailOtp(email, deliver) {
   // Tres1: quem sai da página para ler o e-mail e pede de novo recebe o MESMO código
   // enquanto ele ainda vale (com folga de 2 min); assim o código já lido continua certo.
   const restante = challenge?.expiresAt instanceof Date ? challenge.expiresAt.getTime() - Date.now() : 0;
-  if (Number.isInteger(challenge?.code) && challenge.email === email && restante > 2 * 60 * 1000) {
+  if (Number.isInteger(challenge?.code) && challenge.email === email && challenge.destino === destino && restante > 2 * 60 * 1000) {
     await deliver(challenge.code);
     return;
   }
@@ -144,7 +147,7 @@ export async function sendEmailOtp(email, deliver) {
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
   for (;;) {
     const attempts = getUnlockedAttempts(challenge, Date.now());
-    if (await saveChallenge(collection, key, challenge, { email, code, expiresAt, attempts })) {
+    if (await saveChallenge(collection, key, challenge, { email, code, expiresAt, attempts, destino })) {
       return;
     }
     challenge = await getChallenge(collection, key, email);

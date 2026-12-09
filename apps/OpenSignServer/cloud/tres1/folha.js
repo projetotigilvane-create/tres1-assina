@@ -110,6 +110,7 @@ export default async function gerarFolha(docDetails) {
     y -= texto(p.Name, { tam: 12.5 }) + 4;
     campo('E-mail', p.Email);
     campo('Assinou em', dataHora(assinou?.em));
+    campo('Assinou com', assinou?.detalhe);
     const t = temposDe(trilha, { userId: p.UserId?.objectId, email: p.Email });
     if (t.enviado && t.aberto) {
       campo('Tempo', `Abriu ${duracao(t.enviado, t.aberto)} depois do envio${t.assinado ? ` e assinou ${duracao(t.enviado, t.assinado)} depois do envio` : ''}`);

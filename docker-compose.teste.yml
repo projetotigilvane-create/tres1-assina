@@ -3,6 +3,7 @@ services:
   server:
     environment:
       PUBLIC_URL: ${ENDERECO:-http://localhost:3200}
+      TRES1_RAIZ_TESTE: ""
   web:
     image: node:22
     command: node /teste-web.mjs

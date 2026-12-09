@@ -50,7 +50,7 @@ export async function enviarCodigo(request, { canal, email, telefone, chave }) {
   await limitar(`codigo:${destino}`, 8, 3600);
   await limitar(`codigo-ip:${redeDoIp(ipDe(request))}`, 30, 3600);
   const marca = resolveBrandContext({}).productName;
-  await sendEmailOtp(chave || email, async codigo => {
+  await sendEmailOtp(chave || email, { destino: `${canal || 'email'}:${destino}` }, async codigo => {
     try {
       if (porWhatsapp) {
         await enviarWhatsapp(

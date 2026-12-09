@@ -51,7 +51,12 @@ function ForgotPassword() {
         const username = state.email;
         try {
             await Parse.User.requestPasswordReset(username);
-          setToast({ type: "success", message: t("reset-password-alert-1") });
+          // Mesma mensagem para e-mail com ou sem conta: ninguém descobre quem é cliente.
+          setToast({
+            type: "success",
+            message:
+              "Se este e-mail estiver cadastrado, enviamos um link para criar uma nova senha. Ele vale por 15 minutos."
+          });
         } catch (err) {
           console.log("err ", err.code);
           setToast({
@@ -61,7 +66,7 @@ function ForgotPassword() {
         } finally {
           isSubmittingRef.current = false;
           setIsLoading(false);
-          setTimeout(() => setToast({ type: "", message: "" }), 1000);
+          setTimeout(() => setToast({ type: "", message: "" }), 12000);
         }
       }
     }

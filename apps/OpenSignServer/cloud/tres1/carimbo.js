@@ -8,6 +8,7 @@ import { degrees, PDFArray, PDFDict, PDFDocument, PDFName, rgb } from 'pdf-lib';
 import sharp from 'sharp';
 import { resolveBrandContext } from '../../utils/brandContext.js';
 import { dia, erro } from './base.js';
+import { SeloGovbr } from './govbr.js';
 
 const IMAGENS = ['signature', 'stamp', 'initials', 'image', 'draw'];
 const TEXTOS = ['text', 'text input', 'cells', 'name', 'company', 'job title', 'date', 'email'];
@@ -82,6 +83,8 @@ async function valorDe(campo, resposta, figuras) {
     return;
   }
   if (!campo.type || IMAGENS.includes(campo.type)) {
+    // Selo do gov.br: só o servidor cria este valor; o que vem do navegador é sempre texto.
+    if (v instanceof SeloGovbr) return v;
     // A mesma rubrica em várias páginas é uma figura só.
     if (!figuras.has(v)) {
       if (figuras.size >= 20) throw erro('São permitidas até 20 figuras diferentes.');
@@ -126,7 +129,7 @@ export async function conferirCampos(paginas, respostas) {
     }
   }
   const assinatura = prontos.find(x => x.campo.type === 'signature' || !x.campo.type)?.valor;
-  return { prontos, assinatura: assinatura?.toString('base64') || '' };
+  return { prontos, assinatura: Buffer.isBuffer(assinatura) ? assinatura.toString('base64') : '' };
 }
 
 // Do canto de cima da página, como na tela, para as medidas do PDF (também em página girada).
@@ -244,6 +247,11 @@ async function desenhar(pdf, fonte, figuras, { pagina: numero, campo, valor, let
     return;
   }
 
+  if (valor instanceof SeloGovbr) {
+    desenharSelo(pagina, fonte, valor.linhas, x, y, largura, altura);
+    return;
+  }
+
   const giro = o.rotation || 0;
   const deitada = giro === 90 || giro === 270;
   const [vl, va] = deitada ? [altura, largura] : [largura, altura];
@@ -257,6 +265,19 @@ async function desenhar(pdf, fonte, figuras, { pagina: numero, campo, valor, let
   if (giro) onde.rotate = degrees(onde.rotate.angle - giro);
   if (!figuras.has(valor)) figuras.set(valor, await pdf.embedPng(valor));
   pagina.drawImage(figuras.get(valor), { ...onde, width: largura, height: altura });
+}
+
+// Caixa com quem assinou pelo gov.br, no lugar da assinatura desenhada.
+function desenharSelo(pagina, fonte, linhas, x, y, largura, altura) {
+  const azul = rgb(0.08, 0.2, 0.42);
+  pagina.drawRectangle({ ...lugar(pagina, x, y, altura), width: largura, height: altura, borderColor: azul, borderWidth: 0.8 });
+  let tam = Math.min(10, (altura - 4) / (linhas.length * 1.2));
+  while (tam > 3 && Math.max(...linhas.map(l => fonte.widthOfTextAtSize(l, tam))) > largura - 6) tam -= 0.25;
+  const passo = tam * 1.2;
+  const topo = y + Math.max(2, (altura - passo * linhas.length) / 2);
+  linhas.forEach((l, i) =>
+    pagina.drawText(l, { ...lugar(pagina, x + 3, topo + i * passo, tam), font: fonte, size: tam, color: azul })
+  );
 }
 
 // Campos de formulário viram desenho fixo: ninguém edita depois.
@@ -276,7 +297,8 @@ function fixar(pdf) {
 }
 
 // `codigo` é o número do documento, escrito no alto das páginas na primeira assinatura.
-export async function carimbar(original, prontos, codigo) {
+// `anexo` (gov.br): o PDF assinado no governo vai dentro do documento, como arquivo anexado.
+export async function carimbar(original, prontos, codigo, anexo) {
   const pdf = await PDFDocument.load(original);
   pdf.registerFontkit(fontkit);
   const fonte = await pdf.embedFont(bytesDaFonte, { subset: true });
@@ -289,5 +311,13 @@ export async function carimbar(original, prontos, codigo) {
   const figuras = new Map();
   for (const item of prontos) await desenhar(pdf, fonte, figuras, item);
   fixar(pdf);
+  if (anexo) {
+    await pdf.attach(anexo.bytes, anexo.nome, {
+      mimeType: 'application/pdf',
+      description: anexo.descricao,
+      creationDate: new Date(),
+      modificationDate: new Date(),
+    });
+  }
   return Buffer.from(await pdf.save({ useObjectStreams: false }));
 }

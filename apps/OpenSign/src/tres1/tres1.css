@@ -122,3 +122,10 @@
 .t1-aponta.direita { --t1-passo: -8px; }
 @keyframes t1-apontar { 50% { transform: translateX(var(--t1-passo)); } }
 @media (prefers-reduced-motion: reduce) { .t1-sucesso img, .t1-aponta > div { animation: none; } }
+/* Assinar com gov.br */
+.t1-guia .t1-govbr-abrir { color: #fff; }
+.t1-govbr ol { gap: 1.1rem; }
+.t1-govbr li > .t1-botao, .t1-govbr li > label { margin-top: 0.5rem; }
+.t1-govbr li > .t1-botao { display: flex; width: fit-content; }
+.t1-botao-claro { display: inline-flex; align-items: center; background: #fff; color: #14346b; border: 2px solid #14346b; text-decoration: none; }
+.t1-botao-claro:hover { background: #eef6ff; }

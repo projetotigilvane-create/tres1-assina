@@ -18,6 +18,7 @@ import {
 import { lerArquivo } from '../../tres1/arquivo.js';
 import { erro } from '../../tres1/base.js';
 import { carimbar, conferirCampos } from '../../tres1/carimbo.js';
+import { conferirGovbr, conferirPaginas, descreverGovbr, mesmaPessoa, SeloGovbr } from '../../tres1/govbr.js';
 import GenerateCertificate, { juntarFolha } from '../../tres1/folha.js';
 import { comTrava, umPorVez } from '../../tres1/trava.js';
 import { exigirTermos } from '../../tres1/termos.js';
@@ -467,22 +468,54 @@ async function assinar(req, renovar) {
       ? _resDoc.Placeholders?.[findPlaceholderIndex(_resDoc.Placeholders, reqUserId)]
       : { placeHolder: _resDoc.Placeholders };
     if (!minha || minha.Role === 'prefill') throw erro('Este documento não tem lugar para você assinar.');
-    const { prontos, assinatura: sign } = await conferirCampos(minha.placeHolder, req.params.campos);
     // Com outras pessoas, só vale o arquivo congelado no envio; o rascunho ainda pode mudar.
     if (reqUserId && !_resDoc.SignedUrl) throw erro('Este documento ainda não foi enviado.');
     const guardado = _resDoc.SignedUrl || _resDoc.URL;
+    // Pelo gov.br: o PDF devolvido tem de ser o guardado aqui, com a assinatura do governo no fim.
+    let govbr;
+    if (req.govbr) {
+      if (!guardado) throw erro('Este documento ainda não foi enviado.');
+      const baixado = await lerArquivo(guardado);
+      const pessoa = conferirGovbr(baixado, req.govbr.arquivo);
+      await conferirPaginas(baixado, req.govbr.arquivo);
+      if (!mesmaPessoa(pessoa.nome, signUser.Name)) {
+        throw erro(
+          `Este PDF foi assinado no gov.br por ${pessoa.nome}, mas este lugar é de ${signUser.Name}. Cada pessoa assina com a própria conta gov.br.`
+        );
+      }
+      const data = pessoa.quando
+        .toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })
+        .replace(',', '');
+      govbr = { pessoa, selo: new SeloGovbr(pessoa, data), hash: sha256(req.govbr.arquivo) };
+    }
+    let prontos, sign;
+    try {
+      ({ prontos, assinatura: sign } = await conferirCampos(
+        minha.placeHolder,
+        govbr ? camposGovbr(minha.placeHolder, signUser, govbr.selo) : req.params.campos
+      ));
+    } catch (e) {
+      if (!govbr) throw e;
+      throw erro('Este documento pede outros campos além da assinatura. Para ele, use "Desenhar com o dedo".');
+    }
     if (guardado) {
       const primeira = !_resDoc.AuditTrail?.some(x => x.Activity === 'Signed');
       let PdfBuffer, original;
       try {
         const comCodigo = primeira && !_resDoc.ExtUserPtr?.HeaderDocId;
         original = await lerArquivo(guardado);
-        PdfBuffer = await carimbar(original, prontos, comCodigo && docId);
+        const anexo = govbr && {
+          nome: `assinado-no-${govbr.pessoa.tipo === 'gov.br' ? 'govbr' : 'icp-brasil'}-${signUser.objectId}.pdf`,
+          bytes: req.govbr.arquivo,
+          descricao: descreverGovbr(govbr.pessoa, govbr.hash),
+        };
+        PdfBuffer = await carimbar(original, prontos, comCodigo && docId, anexo);
       } catch (e) {
         console.error('carimbo falhou:', docId, e.message);
         throw erro('Não conseguimos gravar a assinatura neste PDF. Avise quem enviou o documento.');
       }
       quem = { request: req, userId: req.user.id, nome: username, email: userEmail };
+      if (govbr) quem.detalhe = descreverGovbr(govbr.pessoa, govbr.hash);
       if (!reqUserId) {
         const detalhe = `SHA-256 do original: ${sha256(original)}`;
         const ultimo = (await trilhaDe(docId)).findLast(l => l.evento === 'enviado');
@@ -600,6 +633,40 @@ async function assinar(req, renovar) {
     if (quem) await registrar(docId, 'falhou', quem).catch(() => {});
     throw err;
   }
+}
+
+// Campos preenchidos sozinhos quando a assinatura veio do gov.br.
+function camposGovbr(paginas, pessoa, selo) {
+  const automatico = { name: pessoa.Name, email: pessoa.Email, date: 'today' };
+  return (paginas || []).flatMap(p =>
+    (p.pos || []).map(campo => {
+      const tipo = campo.type || 'signature';
+      const obrigatorio = (campo.options?.status || 'required') === 'required';
+      let valor = null;
+      if (['signature', 'initials', 'stamp'].includes(tipo) || (['image', 'draw'].includes(tipo) && obrigatorio)) {
+        valor = selo;
+      } else if (automatico[tipo] !== undefined) valor = automatico[tipo];
+      return { pagina: p.pageNumber, campo: campo.key, valor };
+    })
+  );
+}
+
+// "Assinar com gov.br": a pessoa devolve o PDF assinado no site do governo.
+export async function signPdfGovbr(req) {
+  const { docId, arquivo } = req.params;
+  const base64 = typeof arquivo === 'string' ? arquivo.replace(/^data:application\/pdf;base64,/, '') : '';
+  if (!base64 || base64.length > 14e6 || !/^[A-Za-z0-9+/=]+$/.test(base64)) {
+    throw erro('Envie o PDF assinado no gov.br (até 10 MB).');
+  }
+  await pessoaNoDocumento(req, docId);
+  const pedido = { ...req, params: { ...req.params, arquivo: undefined, campos: [] } };
+  pedido.govbr = { arquivo: Buffer.from(base64, 'base64') };
+  return comTrava(docId, renovar =>
+    umPorVez(async () => {
+      await renovar();
+      return assinar(pedido, renovar);
+    })
+  );
 }
 
 // Quem não é do documento nem entra na fila.

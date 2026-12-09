@@ -1,0 +1,3 @@
+Raiz e chave de TESTE, criadas só para os testes automáticos do caminho "Assinar com gov.br".
+O servidor só confia nelas quando TRES1_RAIZ_TESTE aponta para raiz-teste.pem,
+o que acontece apenas no docker-compose.local.yml. Nunca configure isso na nuvem.

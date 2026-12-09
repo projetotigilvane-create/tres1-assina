@@ -15,6 +15,8 @@ services:
     working_dir: /app
     command: sh -c "[ -d node_modules/express ] || npm ci --no-audit --no-fund; npm start"
     env_file: .env.local
+    environment:
+      TRES1_RAIZ_TESTE: /app/testes/govbr/raiz-teste.pem
     volumes:
       - ./apps/OpenSignServer:/app
       - modulos:/app/node_modules

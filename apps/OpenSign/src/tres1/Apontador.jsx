@@ -25,7 +25,7 @@ export default function Apontador({ lugar, aoVer }) {
       const meio = c && c.top + c.height / 2;
       const ve = Boolean(c?.width) && meio > 30 && meio < window.innerHeight - 110;
       setVisivel(ve);
-      if (ve) {
+      if (ve && caixa.current) {
         const largura = document.documentElement.clientWidth;
         const direita = largura - c.right >= Math.min(LARGURA + 8, c.left);
         setLado(direita ? "esquerda" : "direita");

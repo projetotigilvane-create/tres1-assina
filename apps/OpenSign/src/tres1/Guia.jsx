@@ -18,7 +18,7 @@ const lista = (lugares) =>
 export const faltam = (lugares) => lista(lugares).filter((w) => !preenchido(w));
 
 // Leva a pessoa a cada lugar marcado por quem enviou, na ordem das páginas.
-export default function Guia({ lugares, irPagina, abrir, concluir }) {
+export default function Guia({ lugares, irPagina, abrir, concluir, children }) {
   const campos = lista(lugares);
   const vazios = faltam(lugares);
   const feitos = campos.length - vazios.length;
@@ -63,6 +63,7 @@ export default function Guia({ lugares, irPagina, abrir, concluir }) {
         >
           {rotulo}
         </button>
+        {children}
       </div>
     </>
   );

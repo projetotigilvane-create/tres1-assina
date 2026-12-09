@@ -864,3 +864,231 @@ test('administração: rascunho com dados estragados não trava a lista de contr
   if (d) assert.deepEqual(lista.find(x => x.id === d.objectId).assinam, []);
   await adm('atividade');
 });
+
+// ---------- "Assinar com gov.br" ----------
+// Assina o PDF como o assinador do governo faz: acrescenta a assinatura no fim, sem mexer no resto.
+// A raiz de teste (testes/govbr) só é aceita no servidor local.
+import forge from 'node-forge';
+import fs from 'node:fs';
+// A raiz de teste não vai para o git: é criada aqui na primeira vez (o servidor local a lê a cada conferência).
+const RAIZ_PEM = new URL('./govbr/raiz-teste.pem', import.meta.url);
+const RAIZ_KEY = new URL('./govbr/raiz-teste.key', import.meta.url);
+if (!fs.existsSync(RAIZ_PEM) || !fs.existsSync(RAIZ_KEY)) {
+  const par = forge.pki.rsa.generateKeyPair(2048);
+  const c = forge.pki.createCertificate();
+  c.publicKey = par.publicKey;
+  c.serialNumber = '01';
+  c.validity.notBefore = new Date(Date.now() - 86400e3);
+  c.validity.notAfter = new Date(Date.now() + 3650 * 86400e3);
+  const nome = [{ name: 'commonName', value: 'Raiz de TESTE do Tres1 (nao confiar)' }, { name: 'organizationName', value: 'Teste' }];
+  c.setSubject(nome);
+  c.setIssuer(nome);
+  c.setExtensions([{ name: 'basicConstraints', cA: true, critical: true }, { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true }]);
+  c.sign(par.privateKey, forge.md.sha256.create());
+  fs.mkdirSync(new URL('./govbr/', import.meta.url), { recursive: true });
+  fs.writeFileSync(RAIZ_PEM, forge.pki.certificateToPem(c));
+  fs.writeFileSync(RAIZ_KEY, forge.pki.privateKeyToPem(par.privateKey));
+}
+const RAIZ = {
+  cert: forge.pki.certificateFromPem(fs.readFileSync(RAIZ_PEM, 'utf8')),
+  chave: forge.pki.privateKeyFromPem(fs.readFileSync(RAIZ_KEY, 'utf8')),
+};
+function certificadoDe(nome, emissor = RAIZ) {
+  const par = forge.pki.rsa.generateKeyPair(2048);
+  const c = forge.pki.createCertificate();
+  c.publicKey = par.publicKey;
+  c.serialNumber = '0' + randomUUID().replaceAll('-', '').slice(0, 15);
+  c.validity.notBefore = new Date(Date.now() - 60e3);
+  c.validity.notAfter = new Date(Date.now() + 86400e3);
+  c.setSubject([{ name: 'commonName', value: nome }, { name: 'countryName', value: 'BR' }]);
+  c.setIssuer(emissor.cert.subject.attributes);
+  c.sign(emissor.chave, forge.md.sha256.create());
+  return { cert: c, chave: par.privateKey };
+}
+function assinarNoGov(pdf, { nome = 'MARIA TESTE:12345678909', emissor = RAIZ, quando = new Date() } = {}) {
+  const quem = certificadoDe(nome, emissor);
+  const vaga = 'R'.repeat(10);
+  const tamanho = 8192;
+  const corpo = Buffer.from(
+    `\n9000 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange [0 ${vaga} ${vaga} ${vaga}] /Contents <${'0'.repeat(tamanho * 2)}> >>\nendobj\n%%EOF\n`,
+    'latin1'
+  );
+  let arq = Buffer.concat([pdf, corpo]);
+  const b = arq.indexOf('/Contents <', pdf.length) + 10;
+  const c = b + tamanho * 2 + 2;
+  const faixa = `0 ${b} ${c} ${arq.length - c}`.padEnd(`0 ${vaga} ${vaga} ${vaga}`.length, ' ');
+  arq.write(faixa, arq.indexOf(`0 ${vaga}`, pdf.length), 'latin1');
+  const conteudo = Buffer.concat([arq.subarray(0, b), arq.subarray(c)]);
+  const p7 = forge.pkcs7.createSignedData();
+  p7.content = forge.util.createBuffer(conteudo.toString('binary'));
+  p7.addCertificate(quem.cert);
+  p7.addSigner({
+    key: quem.chave, certificate: quem.cert, digestAlgorithm: forge.pki.oids.sha256,
+    authenticatedAttributes: [
+      { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
+      { type: forge.pki.oids.messageDigest },
+      { type: forge.pki.oids.signingTime, value: quando },
+    ],
+  });
+  p7.sign({ detached: true });
+  const hex = Buffer.from(forge.asn1.toDer(p7.toAsn1()).getBytes(), 'binary').toString('hex');
+  arq.write(hex.padEnd(tamanho * 2, '0'), b + 1, 'latin1');
+  return arq;
+}
+const baixarPdf = async (docId, sessao) =>
+  Buffer.from(await (await fetch((await f('getDocument', { docId }, { sessao })).SignedUrl)).arrayBuffer());
+const devolverGov = (p, docId, sessao, pdf) =>
+  f('assinargovbr', { docId, userId: p.id, arquivo: pdf.toString('base64') }, { sessao });
+
+test('gov.br: PDF assinado no governo e devolvido conclui a assinatura, com selo, prova e anexo', async () => {
+  const { dono, pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  const baixado = await baixarPdf(docId, sessao);
+  const r = await devolverGov(p, docId, sessao, assinarNoGov(baixado));
+  assert.equal(r.status, 'success');
+  const doc = await f('getDocument', { docId }, { sessao: dono.sessao });
+  assert.equal(doc.IsCompleted, true);
+  const final = await PDFDocument.load(await (await fetch(doc.SignedUrl)).arrayBuffer());
+  const nomes = final.catalog.lookup(PDFName.of('Names'), PDFDict)?.lookup(PDFName.of('EmbeddedFiles'), PDFDict);
+  assert.ok(nomes, 'o PDF do gov.br vai anexado ao documento final');
+  const trilha = await f('trilha', { docId }, { sessao: dono.sessao });
+  assert.ok(JSON.stringify(trilha).includes('Assinatura gov.br de MARIA TESTE'));
+  assert.ok(JSON.stringify(trilha).includes('***.456.789-**'));
+  assert.ok(!JSON.stringify(trilha).includes('12345678909'), 'o CPF inteiro nunca aparece');
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(baixado)), /já foi assinado/);
+});
+
+test('gov.br: recusa PDF trocado, mexido depois, sem assinatura ou de autoridade desconhecida', async () => {
+  const { pessoas: [p], docId } = await enviado();
+  const outro = await cadastrar();
+  const sessao = await aceitar(p, docId);
+  const baixado = await baixarPdf(docId, sessao);
+  const trocado = Buffer.from(baixado);
+  trocado[200] ^= 1;
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(trocado)), /não é o documento baixado/);
+  const mexido = Buffer.concat([assinarNoGov(baixado), Buffer.from('\n1 0 obj\n<<>>\nendobj\n')]);
+  await assert.rejects(devolverGov(p, docId, sessao, mexido), /alterado depois de assinado/);
+  await assert.rejects(devolverGov(p, docId, sessao, Buffer.concat([baixado, Buffer.from('\n%%EOF\n')])), /Não encontramos assinatura/);
+  const falsa = { cert: null, chave: null };
+  const par = forge.pki.rsa.generateKeyPair(2048);
+  falsa.chave = par.privateKey;
+  falsa.cert = forge.pki.createCertificate();
+  falsa.cert.publicKey = par.publicKey;
+  falsa.cert.serialNumber = '01';
+  falsa.cert.validity.notBefore = new Date(Date.now() - 60e3);
+  falsa.cert.validity.notAfter = new Date(Date.now() + 86400e3);
+  falsa.cert.setSubject([{ name: 'commonName', value: 'AC Falsa' }]);
+  falsa.cert.setIssuer([{ name: 'commonName', value: 'AC Falsa' }]);
+  falsa.cert.sign(falsa.chave, forge.md.sha256.create());
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(baixado, { emissor: falsa })), /não é do gov.br nem/);
+  await assert.rejects(devolverGov(p, docId, outro.sessao, assinarNoGov(baixado)), /permissão|própria pessoa|access/i);
+  await assert.rejects(f('assinargovbr', { docId, userId: p.id, arquivo: 'não é pdf' }, { sessao }), /Envie o PDF/);
+  const { IsCompleted } = await f('getDocument', { docId }, { sessao });
+  assert.ok(!IsCompleted);
+});
+
+// ---------- Nova senha ("esqueci a senha") ----------
+import { MongoClient } from 'mongodb';
+const pedirNovaSenha = (email, ip = ipNovo()) =>
+  fetch(`${API}/requestPasswordReset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Parse-Application-Id': 'opensign', 'X-Forwarded-For': ip },
+    body: JSON.stringify({ email }),
+  });
+async function linkDaSenha(email) {
+  for (let i = 0; i < 25; i++) {
+    const r = await (await fetch(`${CAIXA}/search?query=${encodeURIComponent(`to:"${email}" subject:"Crie uma nova senha"`)}`)).json();
+    if (r.messages?.length) {
+      const m = await (await fetch(`${CAIXA}/message/${r.messages[0].ID}`)).json();
+      return new URL(/https?:\/\/\S+request_password_reset\S+/.exec(m.Text)[0].replace(/[>)\]]+$/, ''));
+    }
+    await new Promise(s => setTimeout(s, 200));
+  }
+  throw new Error('o e-mail de nova senha não chegou');
+}
+// Troca a senha pelo formulário do link; devolve para onde o servidor mandou a pessoa.
+async function trocarPeloLink(link, nova) {
+  const corpo = new URLSearchParams({ token: link.searchParams.get('token'), new_password: nova, username: link.searchParams.get('username') || '' });
+  const r = await fetch(`${API}/apps/opensign/request_password_reset`, {
+    method: 'POST', body: corpo, redirect: 'manual', headers: { 'X-Forwarded-For': ipNovo() },
+  });
+  return r.headers.get('location') || String(r.status);
+}
+
+test('nova senha: resposta igual com ou sem conta, link de uso único e que vence', async () => {
+  const a = await cadastrar();
+  const comConta = await pedirNovaSenha(a.email);
+  const semConta = await pedirNovaSenha(`ninguem${randomUUID().slice(0, 8)}@teste.local`);
+  assert.equal(comConta.status, semConta.status);
+  assert.deepEqual(await comConta.json(), await semConta.json());
+  const link = await linkDaSenha(a.email);
+  assert.match(link.searchParams.get('token'), /^[A-Za-z0-9]{25}$/);
+  assert.match(await trocarPeloLink(link, 'Nova-senha-123'), /password_reset_success/);
+  assert.ok(await entrar(a.email, 'Nova-senha-123'));
+  assert.doesNotMatch(await trocarPeloLink(link, 'Outra-senha-456'), /password_reset_success/, 'o link vale uma vez só');
+  // Link vencido: envelhece o prazo direto no banco.
+  await (await pedirNovaSenha(a.email)).json();
+  await new Promise(s => setTimeout(s, 600));
+  const novo = await linkDaSenha(a.email);
+  assert.notEqual(novo.searchParams.get('token'), link.searchParams.get('token'));
+  const banco = new MongoClient(process.env.DATABASE_URI || process.env.MONGODB_URI);
+  try {
+    const u = await banco.db().collection('_User').findOne({ _perishable_token: novo.searchParams.get('token') });
+    assert.ok(u._perishable_token_expires_at <= new Date(Date.now() + 15 * 60e3 + 5e3), 'vale no máximo 15 minutos');
+    await banco.db().collection('_User').updateOne({ _id: u._id }, { $set: { _perishable_token_expires_at: new Date(Date.now() - 1000) } });
+  } finally {
+    await banco.close();
+  }
+  assert.doesNotMatch(await trocarPeloLink(novo, 'Vencida-senha-789'), /password_reset_success/, 'link vencido é recusado');
+});
+
+test('nova senha: limite por e-mail e por IP, igual para quem tem conta ou não', async () => {
+  const a = await cadastrar();
+  const ninguem = `ninguem${randomUUID().slice(0, 8)}@teste.local`;
+  for (const email of [a.email, ninguem]) {
+    for (let i = 0; i < 3; i++) assert.equal((await pedirNovaSenha(email)).status, 200);
+    const barrado = await pedirNovaSenha(email);
+    assert.equal(barrado.status, 429);
+    assert.match((await barrado.json()).error, /Muitos pedidos de nova senha/);
+  }
+  const ip = ipNovo();
+  for (let i = 0; i < 10; i++) assert.equal((await pedirNovaSenha(`x${randomUUID().slice(0, 8)}@teste.local`, ip)).status, 200);
+  assert.equal((await pedirNovaSenha(`y${randomUUID().slice(0, 8)}@teste.local`, ip)).status, 429);
+  assert.equal((await pedirNovaSenha(`z${randomUUID().slice(0, 8)}@teste.local`)).status, 200, 'outro IP segue normal');
+});
+
+test('gov.br: recusa conta gov.br de outra pessoa, página mudada antes de assinar e data antiga', async () => {
+  const { pessoas: [p], docId } = await enviado();
+  const sessao = await aceitar(p, docId);
+  const baixado = await baixarPdf(docId, sessao);
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(baixado, { nome: 'JOAO OUTRO:98765432100' })), /assinado no gov.br por JOAO OUTRO/);
+  await assert.rejects(
+    devolverGov(p, docId, sessao, assinarNoGov(baixado, { quando: new Date(Date.now() - 5 * 86400e3) })),
+    /não é de agora/
+  );
+  // Revisão acrescentada antes do gov.br que troca o conteúdo da página 1.
+  const doc = await PDFDocument.load(baixado);
+  const pagina = doc.getPage(0);
+  const n = doc.context.largestObjectNumber + 1;
+  const antiga = String(pagina.node);
+  const novaPagina = /\/Contents/.test(antiga)
+    ? antiga.replace(/\/Contents\s+(\d+ 0 R|\[[^\]]*\])/, `/Contents ${n} 0 R`)
+    : antiga.replace('/Type /Page', `/Type /Page /Contents ${n} 0 R`);
+  assert.notEqual(novaPagina, antiga);
+  const texto = 'BT /F1 40 Tf 100 400 Td (VALOR ALTERADO) Tj ET';
+  const extra = `
+${n} 0 obj
+<< /Length ${texto.length} >>
+stream
+${texto}
+endstream
+endobj
+${pagina.ref.objectNumber} 0 obj
+${novaPagina}
+endobj
+%%EOF
+`;
+  const mexido = Buffer.concat([baixado, Buffer.from(extra, 'latin1')]);
+  await assert.rejects(devolverGov(p, docId, sessao, assinarNoGov(mexido)), /não é o documento baixado|alterado além da assinatura/);
+  assert.ok(!(await f('getDocument', { docId }, { sessao })).IsCompleted);
+});

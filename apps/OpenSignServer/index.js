@@ -17,6 +17,7 @@ import { createTransport } from 'nodemailer';
 import { appName, cloudServerUrl, serverAppId, smtpenable, smtpsecure, useLocal } from './Utils.js';
 import { resolveDeploymentBrand } from './utils/brandContext.js';
 import { comTelas } from './utils/telas.js';
+import { limitarNovaSenha } from './utils/novaSenha.js';
 import { SSOAuth } from './auth/authadapter.js';
 import runDbMigrations from './migrationdb/index.js';
 import { validateSignedLocalUrl } from './cloud/parsefunction/getSignedUrl.js';
@@ -131,6 +132,12 @@ export const config = {
   enableInsecureAuthAdapters: false,
   databaseOptions: { allowPublicExplain: false },
   encodeParseObjectInCloudFunction: true,
+  // Nova senha: o link do e-mail vale 15 minutos e some depois de usado. A resposta é a mesma
+  // para e-mail com ou sem conta, para ninguém descobrir quem é cliente.
+  passwordPolicy: {
+    resetTokenValidityDuration: 15 * 60,
+    resetPasswordSuccessOnInvalidEmail: true,
+  },
   ...(isMailAdapter === true
     ? {
         emailAdapter: {
@@ -218,6 +225,8 @@ if (!process.env.TESTING) {
   try {
     const server = new ParseServer(config);
     await server.start();
+    // Antes do Parse: limite de pedidos de nova senha por e-mail e por IP.
+    app.post(`${mountPath}/requestPasswordReset`, ...limitarNovaSenha);
     app.use(mountPath, server.app);
   } catch (err) {
     console.log(err);

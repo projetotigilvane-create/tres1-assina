@@ -1,5 +1,5 @@
 import './tres1/index.js';
-import PDF from './parsefunction/pdf/PDF.js';
+import PDF, { signPdfGovbr } from './parsefunction/pdf/PDF.js';
 import sendmailv3 from './parsefunction/sendMailv3.js';
 import usersignup from './parsefunction/usersignup.js';
 import DocumentAftersave from './parsefunction/DocumentAftersave.js';
@@ -97,6 +97,7 @@ Parse.Cloud.beforeDelete('defaultdata_Otp', requireMasterForLegacyOtp);
 
 // This define function creates a custom Cloud Function that can be called from the client-side, enabling custom business logic on the server.
 Parse.Cloud.define('signPdf', PDF);
+Parse.Cloud.define('assinargovbr', signPdfGovbr);
 Parse.Cloud.define('sendmailv3', sendmailv3);
 Parse.Cloud.define('usersignup', usersignup);
 Parse.Cloud.define('SendOTPMailV1', sendMailOTPv1);

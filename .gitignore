@@ -33,3 +33,6 @@ apps/OpenSignServer/exports/*
 .env.nuvem
 /copia/node_modules
 apps/OpenSignServer/.ensaio-nuvem.mjs
+apps/OpenSignServer/.govbr-ensaio/
+apps/OpenSignServer/testes/govbr/raiz-teste.key
+apps/OpenSignServer/testes/govbr/raiz-teste.pem

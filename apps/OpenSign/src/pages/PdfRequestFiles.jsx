@@ -64,6 +64,7 @@ import PdfDeclineModal from "../primitives/PdfDeclineModal";
 import { serverUrl_fn } from "../constant/appinfo";
 import Ciencia from "../tres1/Ciencia";
 import Guia, { faltam } from "../tres1/Guia";
+import GovBr from "../tres1/GovBr";
 import Apontador from "../tres1/Apontador";
 import confirmar from "../tres1/confirmar";
 import WidgetComponent from "../components/pdf/WidgetComponent";
@@ -2131,7 +2132,25 @@ function PdfRequestFiles(
                   dispatch(setIsShowModal({ [w.key]: true }));
                 }}
                 concluir={handleSignPdf}
-              />
+              >
+                {pdfDetails?.[0]?.SignedUrl && (
+                  <GovBr
+                    docId={pdfDetails[0].objectId}
+                    contactId={signerObjectId}
+                    pdfUrl={pdfDetails[0].SignedUrl}
+                    nome={pdfDetails[0].Name}
+                    aoAssinar={async (url) => {
+                      setIsUiLoading(true);
+                      await processAfterSignComplete({
+                        docId: pdfDetails[0].objectId,
+                        contactId: signerObjectId,
+                        signedFileUrl: url,
+                        expiryDate: pdfDetails[0].ExpiryDate?.iso
+                      });
+                    }}
+                  />
+                )}
+              </Guia>
             )}
           {currentSigner && isShowModal[currWidgetsDetails?.key] && (
             <Apontador lugar={currWidgetsDetails} />
