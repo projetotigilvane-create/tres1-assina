@@ -80,15 +80,24 @@ export async function rogoEntrar(request) {
   const codigo = String(request.params.codigo ?? '').replace(/\D/g, '');
   await limitar(`rogo-entrar-ip:${redeDoIp(ipDe(request))}`, 30, 3600);
   if (!docId || codigo.length !== 6) throw erro('Digite os 6 números do código.');
-  const c = await configDe(docId);
-  if (!c?.codigo || c.codigo.expira < new Date()) {
-    throw erro('Este código venceu ou não existe. Peça um novo a quem enviou o documento.');
+  // A tentativa é contada antes de conferir, numa operação só: pedidos ao mesmo tempo não passam de 5.
+  const c = await tabela('rogo').findOneAndUpdate(
+    { _id: docId, 'codigo.erros': { $lt: 5 }, 'codigo.expira': { $gt: new Date() } },
+    { $inc: { 'codigo.erros': 1 } },
+    { returnDocument: 'after' }
+  );
+  if (!c) {
+    const v = await configDe(docId);
+    throw erro(
+      v?.codigo && v.codigo.expira > new Date()
+        ? 'Código bloqueado depois de muitas tentativas. Peça um novo a quem enviou.'
+        : 'Este código venceu ou não existe. Peça um novo a quem enviou o documento.'
+    );
   }
-  if (c.codigo.erros >= 5) throw erro('Código bloqueado depois de muitas tentativas. Peça um novo a quem enviou.');
   if (!timingSafeEqual(resumo(codigo), Buffer.from(c.codigo.hash, 'hex'))) {
-    await tabela('rogo').updateOne({ _id: docId }, { $inc: { 'codigo.erros': 1 } });
     throw erro('Código errado. Confira a outra mensagem do WhatsApp.');
   }
+  await tabela('rogo').updateOne({ _id: docId, 'codigo.hash': c.codigo.hash }, { $set: { 'codigo.erros': 0 } });
   const chave = randomBytes(24).toString('hex');
   const acessos = [...(c.acessos || []).filter(a => a.expira > new Date()).slice(-4), { hash: hex(chave), expira: new Date(Date.now() + ACESSO) }];
   await tabela('rogo').updateOne({ _id: docId }, { $set: { acessos } });

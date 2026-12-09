@@ -1352,3 +1352,18 @@ test('a rogo: cliente confirma pelo código; ninguém assina antes; folha mostra
     assert.ok(t.linhas.some(l => l.evento === e), e);
   }
 });
+
+test('código do WhatsApp e do cliente a rogo: vinte tentativas ao mesmo tempo não passam de cinco', async () => {
+  const { docId, op } = await comRogo();
+  const { codigo } = await f('rogocodigo', { docId }, op);
+  const errado = codigo === '000000' ? '111111' : '000000';
+  const r = await Promise.allSettled(Array.from({ length: 20 }, () => f('rogoentrar', { docId, codigo: errado })));
+  assert.equal(r.filter(x => /Código errado/.test(x.reason?.message)).length, 5);
+  await assert.rejects(f('rogoentrar', { docId, codigo }), /bloqueado/);
+  const w = await enviado();
+  const { codigo: c2 } = await f('codigowhatsapp', { docId: w.docId, contato: w.pessoas[0].id }, { sessao: w.dono.sessao });
+  const e2 = c2 === '000000' ? '111111' : '000000';
+  const r2 = await Promise.allSettled(Array.from({ length: 20 }, () => f('entrarwhatsapp', { docId: w.docId, contato: w.pessoas[0].id, codigo: e2 })));
+  assert.equal(r2.filter(x => /Código errado/.test(x.reason?.message)).length, 5);
+  await assert.rejects(f('entrarwhatsapp', { docId: w.docId, contato: w.pessoas[0].id, codigo: c2 }), /bloqueado/);
+});

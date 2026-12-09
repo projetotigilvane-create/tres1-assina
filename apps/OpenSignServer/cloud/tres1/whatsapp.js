@@ -49,18 +49,24 @@ export async function entrarWhatsapp(request) {
   await limitar(`whats-entrar-ip:${redeDoIp(ipDe(request))}`, 30, 3600);
   if (!docId || !contato || codigo.length !== 6) throw erro('Digite os 6 números do código.');
   const _id = chaveDe(docId, contato);
-  const guardado = await tabela('codigosWhatsapp').findOne({ _id });
-  if (!guardado || guardado.expira < new Date()) {
-    throw erro('Este código venceu ou não existe. Peça um novo a quem enviou o documento.');
+  // A tentativa é contada antes de conferir, numa operação só: pedidos ao mesmo tempo não passam do limite.
+  const guardado = await tabela('codigosWhatsapp').findOneAndUpdate(
+    { _id, erros: { $lt: ERROS }, expira: { $gt: new Date() } },
+    { $inc: { erros: 1 } },
+    { returnDocument: 'after' }
+  );
+  if (!guardado) {
+    const v = await tabela('codigosWhatsapp').findOne({ _id });
+    throw erro(
+      v && v.expira > new Date()
+        ? 'Código bloqueado depois de muitas tentativas. Peça um novo a quem enviou o documento.'
+        : 'Este código venceu ou não existe. Peça um novo a quem enviou o documento.'
+    );
   }
-  if (guardado.erros >= ERROS) {
-    throw erro('Código bloqueado depois de muitas tentativas. Peça um novo a quem enviou o documento.');
-  }
-  const certo = timingSafeEqual(resumo(codigo), Buffer.from(guardado.hash, 'hex'));
-  if (!certo) {
-    await tabela('codigosWhatsapp').updateOne({ _id }, { $inc: { erros: 1 } });
+  if (!timingSafeEqual(resumo(codigo), Buffer.from(guardado.hash, 'hex'))) {
     throw erro('Código errado. Confira a outra mensagem do WhatsApp.');
   }
+  await tabela('codigosWhatsapp').updateOne({ _id, hash: guardado.hash }, { $set: { erros: 0 } });
 
   const q = new Parse.Query('contracts_Document');
   q.include('Signers');
