@@ -6,13 +6,32 @@ var UMAMI_ID = "";
   if (!UMAMI_ID) return;
   // Só a primeira parte do endereço vai para o Umami: /login/<código> vira /login.
   // Assim não saem códigos de documento, e-mails nem nada depois do "?" ou do "#".
-  window.t1Medir = function (tipo, dados) {
-    if (dados && dados.url) {
-      var parte = dados.url.split(/[?#]/)[0].split("/")[1];
-      dados.url = parte ? "/" + parte : "/";
+  // Vale também para o endereço de onde a pessoa veio; de outro site, fica só o domínio.
+  // Só passam os campos da lista abaixo; o resto é descartado.
+  var cortar = function (url) {
+    var parte = String(url || "").split(/[?#]/)[0].split("/")[1];
+    return parte ? "/" + parte : "/";
+  };
+  var origem = function (ref) {
+    if (!ref) return "";
+    try {
+      var u = new URL(ref, location.href);
+      return u.origin === location.origin ? cortar(u.pathname) : u.origin;
+    } catch (e) {
+      return "";
     }
-    if (dados && dados.title) dados.title = String(dados.title).split(" - ").pop();
-    return dados;
+  };
+  var CAMPOS = ["website", "hostname", "screen", "language", "title", "url", "referrer", "name"];
+  window.t1Medir = function (tipo, dados) {
+    if (!dados) return dados;
+    var limpo = {};
+    CAMPOS.forEach(function (k) {
+      if (dados[k] !== undefined) limpo[k] = dados[k];
+    });
+    limpo.url = cortar(limpo.url);
+    limpo.referrer = origem(limpo.referrer);
+    if (limpo.title) limpo.title = String(limpo.title).split(" - ").pop();
+    return limpo;
   };
   var s = document.createElement("script");
   s.defer = true;
