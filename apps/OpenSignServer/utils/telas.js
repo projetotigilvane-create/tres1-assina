@@ -4,13 +4,14 @@ import express from 'express';
 // O navegador só roda código deste endereço e só conversa com ele.
 const REGRAS = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
+  // Umami (contagem de visitas, sem cookie): só carrega se o código estiver em public/medir.js.
+  "script-src 'self' 'wasm-unsafe-eval' https://cloud.umami.is",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   // Prévia do vídeo do cliente a rogo e "Ver vídeo" no histórico.
   "media-src 'self' data: blob:",
-  "connect-src 'self' data: blob:",
+  "connect-src 'self' data: blob: https://cloud.umami.is https://api-gateway.umami.dev",
   "worker-src 'self' blob:",
   "frame-src 'self' blob: data:",
   "object-src 'none'",

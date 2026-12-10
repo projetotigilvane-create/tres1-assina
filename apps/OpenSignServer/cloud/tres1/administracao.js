@@ -73,13 +73,46 @@ async function resumo() {
     documentos().equalTo('IsCompleted', true).count(master),
   ]);
   const de = (lista, d) => lista.find(x => x._id === d)?.n || 0;
+  const funil = await funilDeVendas(dias[0]);
   return {
+    funil,
     dias: dias.map(d => ({ dia: d, visitas: de(visitas, d), cadastros: de(cadastros, d) })),
     recebidoMes: recebido[0]?.n || 0,
     pedidos,
     enviados,
     assinados,
   };
+}
+
+// Do primeiro acesso à contratação, nos últimos 30 dias e desde o começo.
+// Visitante é anônimo (um por dia e por aparelho); quem tem conta aparece com nome nas outras abas.
+async function funilDeVendas(desdeDia) {
+  const visitantes = async (filtro) => {
+    const [r] = await tabela('acessos')
+      .aggregate([
+        { $match: filtro },
+        { $group: { _id: null, pessoas: { $sum: 1 }, vezes: { $sum: { $ifNull: ['$vezes', 1] } } } },
+      ])
+      .toArray();
+    return { pessoas: r?.pessoas || 0, vezes: r?.vezes || 0 };
+  };
+  const contasDe = (filtro) => tabela('contas').countDocuments({ plano: { $ne: 'dono' }, ...filtro });
+  const pagos = { plano: { $nin: ['gratis', 'dono', 'cancelado'] } };
+  const etapas = async (desde) => {
+    const periodo = desde ? { dia: { $gte: desde } } : {};
+    const [site, sistema, cadastros, entraram, testaram, contrataram, cancelaram] = await Promise.all([
+      visitantes({ pagina: 'site', ...periodo }),
+      visitantes({ pagina: 'sistema', ...periodo }),
+      contasDe(periodo),
+      contasDe({ ...periodo, acessos: { $gt: 0 } }),
+      contasDe({ ...periodo, enviados: { $gt: 0 } }),
+      contasDe({ ...periodo, ...pagos }),
+      contasDe({ ...periodo, plano: 'cancelado' }),
+    ]);
+    return { site, sistema, cadastros, entraram, testaram, contrataram, cancelaram };
+  };
+  const [mes, sempre] = await Promise.all([etapas(desdeDia), etapas(null)]);
+  return { mes, sempre };
 }
 
 async function contas() {

@@ -92,9 +92,53 @@ function Barras({ titulo, dias, campo }) {
   );
 }
 
+function Funil({ f }) {
+  const [quando, setQuando] = useState("mes");
+  const e = f[quando];
+  const passos = [
+    ["👀", "Visitaram a página", e.site.pessoas, `${e.site.vezes} visitas`],
+    ["🖥️", "Abriram o sistema", e.sistema.pessoas, `${e.sistema.vezes} visitas`],
+    ["📝", "Criaram conta", e.cadastros, `${e.entraram} entraram depois`],
+    ["✍️", "Testaram", e.testaram, "mandaram 1 documento ou mais"],
+    ["💰", "Contrataram", e.contrataram, `${e.cancelaram} cancelaram`]
+  ];
+  const pct = (a, b) => (b && a <= b ? `${Math.round((a / b) * 100)}%` : "");
+  return (
+    <section className="t1-funil" aria-label="Funil de vendas">
+      <div className="t1-funil-topo">
+        <h2>Do visitante ao cliente</h2>
+        <div className="t1-abas t1-abas-mini">
+          <button aria-current={quando === "mes" ? "page" : undefined} onClick={() => setQuando("mes")}>
+            Últimos 30 dias
+          </button>
+          <button aria-current={quando === "sempre" ? "page" : undefined} onClick={() => setQuando("sempre")}>
+            Desde o começo
+          </button>
+        </div>
+      </div>
+      <ol>
+        {passos.map(([icone, nome, n, detalhe], i) => (
+          <li key={nome}>
+            <span className="t1-funil-icone" aria-hidden="true">{icone}</span>
+            <b>{n}</b>
+            <span>{nome}</span>
+            <small>{detalhe}</small>
+            {i > 0 && pct(n, passos[i - 1][2]) && <em title="em relação à etapa anterior">{pct(n, passos[i - 1][2])}</em>}
+          </li>
+        ))}
+      </ol>
+      <p className="t1-dica">
+        Visitante não tem nome: é contado um por dia e por aparelho, sem guardar o endereço dele. Quem cria conta aparece com
+        nome na aba Clientes e na Atividade.
+      </p>
+    </section>
+  );
+}
+
 function Resumo({ d, ir }) {
   return (
     <>
+      {d.funil && <Funil f={d.funil} />}
       <div className="t1-duplo">
         <Barras titulo="visitantes" dias={d.dias} campo="visitas" />
         <Barras titulo="cadastros" dias={d.dias} campo="cadastros" />
@@ -492,7 +536,7 @@ export default function Administracao() {
       {aba === "contas" && lista && !conta && (
         <Tabela
           vazio="Nenhum cliente ainda."
-          colunas={["Cliente", "Contato", "Situação", "Enviados", "Recebido", "Último acesso", "Ação"]}
+          colunas={["Cliente", "Contato", "Situação", "Testou?", "Enviados", "Entradas", "Recebido", "Último acesso", "Ação"]}
           linhas={filtrar(lista).map((c) => [
             c.id,
             c.empresa,
@@ -502,7 +546,9 @@ export default function Administracao() {
               <small>{c.email}</small>
             </span>,
             situacaoConta(c, dados.planos),
+            c.enviados ? "✅ Sim" : "⏳ Ainda não",
             c.enviados || 0,
+            c.acessos || 0,
             reais(c.recebido),
             data(c.ultimoAcesso) || "nunca",
             <button key="abrir" className="t1-link" onClick={() => setAberta(c.id)}>

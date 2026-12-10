@@ -1,0 +1,26 @@
+# Mantém o Tres1 Assina acordado: o Render grátis dorme após 15 minutos sem visita.
+# Uma visita a cada 10 minutos. Grátis: código público no GitHub e um só serviço no Render (cabe nas 750 h do mês).
+name: Manter acordado
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Visitar o sistema
+        run: |
+          for tentativa in 1 2 3; do
+            if curl -fsS --max-time 90 -o /dev/null -w "resposta %{http_code} em %{time_total}s\n" https://tres1-assina.onrender.com/api/app/health; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "O sistema não respondeu."
+          exit 1

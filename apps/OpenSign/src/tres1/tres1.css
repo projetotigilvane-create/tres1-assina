@@ -221,3 +221,16 @@
 .t1-opcoes legend { font-weight: 700; padding: 0 .3rem; }
 .t1-opcoes .t1-marcar { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .t1-galeria button { transition: none; } .t1-galeria button:hover { transform: none; } }
+
+/* Funil da administração */
+.t1-funil { margin: 0 0 1.5rem; padding: 1rem 1.2rem; border-radius: 1rem; background: #fff; border: 1px solid #dfe7f3; }
+.t1-funil-topo { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.t1-funil-topo h2 { margin: 0; }
+.t1-abas-mini button { font-size: .85rem; padding: .3rem .7rem; }
+.t1-funil ol { list-style: none; padding: 0; margin: 1rem 0 .5rem; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.t1-funil li { position: relative; display: grid; gap: .15rem; padding: .8rem; border-radius: .8rem; background: #f6f9ff; border: 1px solid #e3ebf7; }
+.t1-funil li:last-child { background: #fff6ee; border-color: #f7d2ac; }
+.t1-funil-icone { font-size: 1.5rem; line-height: 1; }
+.t1-funil li b { font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.t1-funil li small { opacity: .75; }
+.t1-funil li em { position: absolute; top: .55rem; right: .65rem; font-style: normal; font-size: .8rem; font-weight: 700; color: #14532d; background: #e3f6ea; padding: .05rem .45rem; border-radius: 999px; }
