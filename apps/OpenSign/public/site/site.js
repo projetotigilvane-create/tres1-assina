@@ -1,5 +1,5 @@
 // Número que recebe os contatos, só dígitos com 55 e DDD. Vazio: o link do WhatsApp não aparece.
-const WHATSAPP = "";
+const WHATSAPP = "5586988512372";
 
 if (WHATSAPP) {
   const texto = encodeURIComponent("Olá! Quero conhecer o Tres1 Assina.");
